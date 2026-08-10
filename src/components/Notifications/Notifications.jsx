@@ -1,153 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Avatar, Skeleton, Button } from "@heroui/react";
+import { Skeleton, Button } from "@heroui/react";
 import {
   fetchNotificationsApi,
   markNotificationAsReadApi,
   markAllNotificationsAsReadApi,
 } from "./NotificationsApi";
-
-// ── Time Formatting Helper ──
-function formatRelativeTime(dateString) {
-  if (!dateString) return "Recently";
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now - date) / 1000);
-
-  if (diffInSeconds < 60) return "Just now";
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-  if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-// ── Action Icon Helper ──
-function getNotificationIcon(type) {
-  const normalizedType = String(type || "").toLowerCase();
-  if (normalizedType.includes("like")) {
-    return {
-      icon: "fa-solid fa-thumbs-up",
-      bgColor: "bg-blue-50 dark:bg-[#0e1a38]",
-      textColor: "text-blue-500 dark:text-blue-400",
-      borderColor: "border-blue-100 dark:border-blue-900/40",
-    };
-  }
-  if (normalizedType.includes("comment")) {
-    return {
-      icon: "fa-solid fa-comment",
-      bgColor: "bg-emerald-50 dark:bg-[#052317]",
-      textColor: "text-[#016630] dark:text-[#10b981]",
-      borderColor: "border-emerald-100 dark:border-[#07422b]",
-    };
-  }
-  if (normalizedType.includes("follow")) {
-    return {
-      icon: "fa-solid fa-user-plus",
-      bgColor: "bg-purple-50 dark:bg-[#1a1233]",
-      textColor: "text-purple-500 dark:text-purple-400",
-      borderColor: "border-purple-100 dark:border-purple-900/40",
-    };
-  }
-  return {
-    icon: "fa-solid fa-bell",
-    bgColor: "bg-amber-50 dark:bg-[#261c0a]",
-    textColor: "text-amber-500 dark:text-amber-400",
-    borderColor: "border-amber-100 dark:border-amber-900/40",
-  };
-}
-// ── Sender Details Helper ──
-function getSenderDetails(item) {
-  const senderObj =
-    item.sender ||
-    item.user ||
-    item.actor ||
-    item.from ||
-    item.fromUser ||
-    item.author ||
-    item.createdBy ||
-    item.created_by ||
-    item.entity ||
-    {};
-
-  let name =
-    senderObj.name ||
-    senderObj.username ||
-    item.senderName ||
-    item.userName ||
-    item.actorName ||
-    item.name ||
-    item.username ||
-    "";
-
-  if (!name && typeof senderObj === "string") {
-    name = senderObj;
-  }
-
-  let photo =
-    senderObj.photo ||
-    senderObj.profilePhoto ||
-    senderObj.avatar ||
-    item.senderPhoto ||
-    item.userPhoto ||
-    item.photo ||
-    "";
-
-  if (!name) name = "Someone";
-
-  const userId = senderObj._id || senderObj.id || item.userId || item.actorId;
-
-  return { name, photo, userId };
-}
-
-// ── Action Description Helper ──
-function getNotificationDescription(item) {
-  const directMessage = String(
-    item.content || item.message || item.text || item.title || item.description || ""
-  );
-
-  const isGeneric =
-    !directMessage ||
-    directMessage.toLowerCase().includes("interacted with your profile") ||
-    directMessage.toLowerCase().includes("interacted with your post");
-
-  if (!isGeneric) {
-    return directMessage;
-  }
-
-  const rawType = String(
-    item.type ||
-    item.action ||
-    item.eventType ||
-    item.notificationType ||
-    item.kind ||
-    item.event ||
-    ""
-  ).toLowerCase();
-
-  const hasComment = Boolean(item.comment || item.commentId || item.commentText);
-
-  if (rawType.includes("comment_like") || (rawType.includes("like") && hasComment)) {
-    return "liked your comment";
-  }
-  if (rawType.includes("post_like") || rawType.includes("like_post") || rawType.includes("like")) {
-    return "liked your post";
-  }
-  if (rawType.includes("comment")) {
-    return item.commentText ? `commented: "${item.commentText}"` : "commented on your post";
-  }
-  if (rawType.includes("follow")) {
-    return "started following you";
-  }
-  if (rawType.includes("share")) {
-    return "shared your post";
-  }
-  if (rawType.includes("tag") || rawType.includes("mention")) {
-    return "mentioned you in a post";
-  }
-
-  // Default fallback for any interaction
-  return "liked your post";
-}
+import NotificationItem from "./NotificationItem";
 
 export default function Notifications() {
   const navigate = useNavigate();
@@ -366,83 +225,28 @@ export default function Notifications() {
           </div>
         ) : filteredNotifications.length > 0 ? (
           <div className="space-y-3">
-            {filteredNotifications.map((item) => {
-              const { name: senderName, photo: senderPhoto } = getSenderDetails(item);
-              const actionDescription = getNotificationDescription(item);
-              const style = getNotificationIcon(item.type || item.action);
-              const isUnread = !item.isRead;
-
-              return (
-                <div
-                  key={item._id || item.id}
-                  onClick={() => handleItemClick(item)}
-                  className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 cursor-pointer flex items-center gap-4 group relative ${
-                    isUnread
-                      ? "bg-white dark:bg-[#0c1021] border-[#016630]/30 dark:border-[#10b981]/30 shadow-md shadow-green-900/5"
-                      : "bg-white/80 dark:bg-[#0c1021]/80 border-gray-100 dark:border-[#161b36] hover:bg-white dark:hover:bg-[#12172e]"
-                  }`}
-                >
-                  {/* Glowing Unread Indicator */}
-                  {isUnread && (
-                    <span className="absolute top-4 right-4 w-2.5 h-2.5 rounded-full bg-[#10b981] shadow-lg shadow-emerald-500/50" />
-                  )}
-
-                  {/* Sender Avatar & Action Badge */}
-                  <div className="relative shrink-0">
-                    <Avatar
-                      src={senderPhoto}
-                      name={senderName.charAt(0)}
-                      className="w-12 h-12 border-2 border-white dark:border-[#0c1021] shadow-sm"
-                    />
-                    <div
-                      className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white dark:border-[#0c1021] ${style.bgColor} ${style.textColor}`}
-                    >
-                      <i className={`${style.icon} text-[10px]`} />
-                    </div>
-                  </div>
-
-                  {/* Text Content */}
-                  <div className="flex-1 min-w-0 pr-4">
-                    <p className="text-sm text-slate-800 dark:text-slate-200 font-medium leading-snug">
-                      <span className="font-extrabold text-slate-900 dark:text-white group-hover:text-[#016630] dark:group-hover:text-emerald-400 transition-colors">
-                        {senderName}
-                      </span>{" "}
-                      {actionDescription}
-                    </p>
-
-                    <div className="flex items-center gap-2 mt-1 text-[11px] font-bold text-slate-400">
-                      <span>{formatRelativeTime(item.createdAt || item.date)}</span>
-                    </div>
-                  </div>
-
-                  {/* Post Image Thumbnail (If available) */}
-                  {item.post?.image && (
-                    <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-gray-100 dark:border-[#161b36] shadow-sm hidden sm:block">
-                      <img
-                        src={item.post.image}
-                        alt="Post preview"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {filteredNotifications.map((item) => (
+              <NotificationItem
+                key={item._id || item.id}
+                item={item}
+                onClick={() => handleItemClick(item)}
+              />
+            ))}
 
             {hasMore && (
               <div className="text-center pt-4">
                 <button
-                   onClick={() => {
-                     const nextPage = page + 1;
-                     setPage(nextPage);
-                     loadNotificationsData(nextPage, true);
-                   }}
-                   style={{ backgroundColor: "#016630" }}
-                   className="text-white font-bold px-8 py-3 rounded-xl transition-all hover:opacity-90 shadow-lg cursor-pointer border-none"
-                 >
-                   <i className="fa-solid fa-rotate-right mr-2 text-sm" />
-                   Load More Notifications
-                 </button>
+                  onClick={() => {
+                    const nextPage = page + 1;
+                    setPage(nextPage);
+                    loadNotificationsData(nextPage, true);
+                  }}
+                  style={{ backgroundColor: "#016630" }}
+                  className="text-white font-bold px-8 py-3 rounded-xl transition-all hover:opacity-90 shadow-lg cursor-pointer border-none"
+                >
+                  <i className="fa-solid fa-rotate-right mr-2 text-sm" />
+                  Load More Notifications
+                </button>
               </div>
             )}
           </div>
@@ -452,11 +256,11 @@ export default function Notifications() {
             <div className="w-16 h-16 bg-emerald-50 dark:bg-[#052317] text-[#016630] dark:text-[#10b981] rounded-full flex items-center justify-center mx-auto mb-4 border border-transparent dark:border-[#07422b]">
               <i className="fa-regular fa-bell-slash text-2xl" />
             </div>
-            <h3 className="text-xl font-extrabold text-slate-900 dark:text-white mb-1">
+            <h3 className="text-xl font-extrabold text-slate-800 dark:text-white mb-2 tracking-tight">
               No Notifications Yet
             </h3>
-            <p className="text-slate-400 text-sm font-medium max-w-sm mx-auto">
-              When people like your posts, comment, or start following you, you'll see them here!
+            <p className="text-slate-400 font-bold text-sm max-w-sm mx-auto">
+              When people like your posts, comment, or interact with you on Socialix, you&apos;ll see it here!
             </p>
           </div>
         )}

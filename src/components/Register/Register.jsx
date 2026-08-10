@@ -294,9 +294,9 @@ export default function Register() {
                 {errors.email?.message && <p className="text-red-500 text-xs mt-1 text-left font-medium">{errors.email?.message}</p>}
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-5">
-                <div className="flex flex-col flex-1 w-full relative">
-                  <div className="relative">
+              <div className="flex flex-col sm:flex-row gap-5 w-full min-w-0">
+                <div className="flex flex-col flex-1 w-full min-w-0 relative">
+                  <div className="relative w-full min-w-0">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -308,7 +308,7 @@ export default function Register() {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       className="lucide lucide-users pointer-events-none
-                    absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                    absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 z-10"
                       aria-hidden="true">
                       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
                       <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
@@ -316,7 +316,7 @@ export default function Register() {
                       <circle cx="9" cy="7" r="4"></circle>
                     </svg>
 
-                    <select name="gender" {...register("gender")} className={`${getInputClass("gender")} cursor-pointer`}>
+                    <select name="gender" {...register("gender")} className={`${getInputClass("gender")} cursor-pointer w-full min-w-0 max-w-full box-border`}>
                       <option value="" className="bg-white dark:bg-[#0c1021] text-slate-800 dark:text-slate-200">Select gender</option>
                       <option value="male" className="bg-white dark:bg-[#0c1021] text-slate-800 dark:text-slate-200">Male</option>
                       <option value="female" className="bg-white dark:bg-[#0c1021] text-slate-800 dark:text-slate-200">Female</option>
@@ -325,9 +325,9 @@ export default function Register() {
                   {errors.gender?.message && <p className="text-red-500 text-xs mt-1 text-left font-medium">{errors.gender?.message}</p>}
                 </div>
 
-                <div className="flex flex-col flex-1 w-full relative">
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
+                <div className="flex flex-col flex-1 w-full min-w-0 relative">
+                  <div className="relative w-full min-w-0">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 z-10">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="18"
@@ -351,7 +351,7 @@ export default function Register() {
                     <input
                       placeholder="Date of birth"
                       {...register("dateOfBirth")}
-                      className={`${getInputClass("dateOfBirth")} dark:[color-scheme:dark]`}
+                      className={`${getInputClass("dateOfBirth")} dark:[color-scheme:dark] w-full min-w-0 max-w-full box-border`}
                       type="date"
                       name="dateOfBirth"
                     />

@@ -121,6 +121,28 @@
   }
 
   /* Inputs, Textareas, Selects & Date Pickers */
+  textarea,
+  input,
+  select {
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+  }
+
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 48px;
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+    margin-right: 2px;
+  }
+
   html.dark textarea,
   html.dark input,
   html.dark select {
@@ -128,6 +150,10 @@
     color: #f8fafc !important;
     border-color: #161b36 !important;
     color-scheme: dark !important;
+  }
+
+  html.dark input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
   }
 
   html.dark select option {

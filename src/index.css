@@ -120,12 +120,19 @@
     border-color: #161b36 !important;
   }
 
-  /* Inputs & Textareas */
+  /* Inputs, Textareas, Selects & Date Pickers */
   html.dark textarea,
-  html.dark input {
+  html.dark input,
+  html.dark select {
     background-color: #060813 !important;
     color: #f8fafc !important;
     border-color: #161b36 !important;
+    color-scheme: dark !important;
+  }
+
+  html.dark select option {
+    background-color: #0c1021 !important;
+    color: #f8fafc !important;
   }
 
   html.dark textarea.bg-transparent,

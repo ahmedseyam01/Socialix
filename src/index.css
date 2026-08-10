@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@plugin './hero.js';
+@source '../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}';
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  html,
+  body,
+  #root {
+    font-family: "Outfit", sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  /* ── PITCH DARK OBSIDIAN NAVY THEME ── */
+  html.dark {
+    color-scheme: dark;
+    background-color: #050511 !important;
+    color: #f8fafc !important;
+  }
+
+  html.dark body {
+    background-color: #050511 !important;
+    color: #f8fafc !important;
+  }
+
+  /* Layout Outer Wrapper */
+  html.dark .min-h-screen,
+  html.dark main {
+    background-color: #050511 !important;
+  }
+
+  /* Navbar Container */
+  html.dark nav,
+  html.dark header,
+  html.dark .sticky.top-0 {
+    background-color: #080a18 !important;
+    border-color: #12162b !important;
+  }
+
+  /* Cards (PostCards, Sidebars, Modals, Banner, Dropdowns) */
+  html.dark .bg-white {
+    background-color: #0c1021 !important;
+    color: #f8fafc !important;
+    border-color: #161b36 !important;
+  }
+
+  /* Inset Boxes (Inputs, Composer Textarea, Search Fields, Quoted Shared Box) */
+  html.dark .bg-\[\#f8fafc\],
+  html.dark .bg-\[\#f0f2f5\],
+  html.dark .bg-\[\#f4f6fa\],
+  html.dark .bg-\[\#f1f5f9\],
+  html.dark .bg-gray-50,
+  html.dark .bg-gray-100 {
+    background-color: #060813 !important;
+    color: #cbd5e1 !important;
+    border-color: #161b36 !important;
+  }
+
+  /* Skeleton Loaders in Dark Mode */
+  html.dark [data-slot="skeleton"],
+  html.dark .react-loading-skeleton,
+  html.dark .skeleton {
+    background-color: #141933 !important;
+  }
+
+  /* Comment Bubbles in Dark Mode */
+  html.dark .group\/comment .bg-\[\#f0f2f5\],
+  html.dark .bg-\[\#f0f2f5\] {
+    background-color: #12172e !important;
+    color: #f8fafc !important;
+    border-color: #1a2142 !important;
+  }
+
+  /* Follower Badge & Green Pills in Dark Mode */
+  html.dark .bg-green-50,
+  html.dark .bg-green-100 {
+    background-color: #052317 !important;
+    color: #10b981 !important;
+    border-color: #07422b !important;
+  }
+
+  /* Blue & Purple Reaction Circles in Dark Mode */
+  html.dark .bg-blue-50,
+  html.dark .bg-blue-100 {
+    background-color: #0e1a38 !important;
+    color: #60a5fa !important;
+  }
+
+  html.dark .bg-purple-50,
+  html.dark .bg-purple-100 {
+    background-color: #1a1233 !important;
+  }
+
+  /* Action Buttons & Text Colors in Dark Mode */
+  html.dark .text-gray-900,
+  html.dark .text-gray-800,
+  html.dark .text-gray-700 {
+    color: #f8fafc !important;
+  }
+
+  html.dark .text-gray-600,
+  html.dark .text-gray-500,
+  html.dark .text-gray-400 {
+    color: #94a3b8 !important;
+  }
+
+  /* Primary Brand Text in Dark Mode */
+  html.dark .text-\[\#016630\] {
+    color: #10b981 !important;
+  }
+
+  /* Borders & Dividers */
+  html.dark .border-gray-100,
+  html.dark .border-gray-200,
+  html.dark .border-gray-300,
+  html.dark .border-gray-50,
+  html.dark .bg-gray-50 {
+    border-color: #161b36 !important;
+  }
+
+  /* Inputs & Textareas */
+  html.dark textarea,
+  html.dark input {
+    background-color: #060813 !important;
+    color: #f8fafc !important;
+    border-color: #161b36 !important;
+  }
+
+  html.dark textarea.bg-transparent,
+  html.dark input.bg-transparent {
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+
+  html.dark textarea::placeholder,
+  html.dark input::placeholder {
+    color: #4b5a7d !important;
+  }
+
+  /* Active Menu Item in Left Sidebar */
+  html.dark .bg-\[\#e8f5ee\] {
+    background-color: #052a1a !important;
+    color: #10b981 !important;
+    border: 1px solid #064e3b !important;
+  }
+
+  /* Hover states in Dark Mode */
+  html.dark .hover\:bg-gray-50:hover,
+  html.dark .hover\:bg-gray-100:hover {
+    background-color: #141933 !important;
+  }
+
+  /* Popups, Dropdowns & Modals */
+  html.dark .shadow-xl,
+  html.dark .shadow-lg,
+  html.dark .shadow-md {
+    box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.8), 0 8px 12px -6px rgba(0, 0, 0, 0.8) !important;
+  }
+}

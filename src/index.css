@@ -142,6 +142,16 @@
     min-height: 1.2em;
   }
 
+  input[type="date"]:invalid::-webkit-datetime-edit,
+  input[type="date"]:not([value])::-webkit-datetime-edit {
+    color: transparent !important;
+  }
+
+  input[type="date"]:focus::-webkit-datetime-edit,
+  input[type="date"]:valid::-webkit-datetime-edit {
+    color: inherit !important;
+  }
+
   input[type="date"]::-webkit-calendar-picker-indicator {
     cursor: pointer;
     opacity: 0.6;

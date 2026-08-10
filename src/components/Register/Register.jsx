@@ -60,11 +60,11 @@ export default function Register() {
   const [apiError, setApiError] = useState(null);
   const [apiSuccess, setApiSuccess] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [dateInputType, setDateInputType] = useState("text");
 
   const {
     handleSubmit,
     register,
+    watch,
     formState: { errors, touchedFields, dirtyFields },
   } = useForm({
     mode: "onChange",
@@ -81,7 +81,7 @@ export default function Register() {
     resolver: zodResolver(schema),
   });
 
-  const { ref: dateRegisterRef, onBlur: dateRegisterOnBlur, ...dateRegisterRest } = register("dateOfBirth");
+  const dateOfBirthValue = watch("dateOfBirth");
 
   const getInputClass = (fieldName) => {
     const baseClass =
@@ -353,20 +353,17 @@ export default function Register() {
                     </span>
 
                     <input
-                      placeholder="Date of birth"
-                      {...dateRegisterRest}
-                      ref={dateRegisterRef}
-                      type={dateInputType}
-                      onFocus={() => setDateInputType("date")}
-                      onBlur={(e) => {
-                        dateRegisterOnBlur(e);
-                        if (!e.target.value) {
-                          setDateInputType("text");
-                        }
-                      }}
-                      className={`${getInputClass("dateOfBirth")} dark:[color-scheme:dark] w-full min-w-0 max-w-full box-border`}
+                      {...register("dateOfBirth")}
+                      type="date"
                       name="dateOfBirth"
+                      className={`${getInputClass("dateOfBirth")} dark:[color-scheme:dark] w-full min-w-0 max-w-full box-border cursor-pointer`}
                     />
+
+                    {!dateOfBirthValue && (
+                      <span className="pointer-events-none absolute left-11 top-1/2 -translate-y-1/2 text-sm text-slate-400 dark:text-slate-500 z-10 font-normal">
+                        Date of birth
+                      </span>
+                    )}
                   </div>
                   {errors.dateOfBirth?.message && (
                     <p className="text-red-500 text-xs mt-1 text-left font-medium">{errors.dateOfBirth?.message}</p>

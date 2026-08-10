@@ -157,46 +157,72 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
     if (likeLoading) return;
     setLikeLoading(true);
 
-    // Optimistic update
+    // Instant Optimistic Update
     const newLiked = !liked;
+    const newCount = newLiked ? likesCount + 1 : Math.max(0, likesCount - 1);
+
     setLiked(newLiked);
-    setLikesCount((prev) => (newLiked ? prev + 1 : Math.max(0, prev - 1)));
+    setLikesCount(newCount);
 
-    const res = await togglePostLike(post._id);
-    const isSuccess =
-      res?.message?.toLowerCase()?.includes("success") ||
-      res?.success === true ||
-      Boolean(res?.data || res?.post);
-
-    if (isSuccess) {
-      const returnedLiked =
-        res?.data?.liked ??
-        res?.liked ??
-        (res?.post?.likes && Array.isArray(res.post.likes)
-          ? res.post.likes.some((l) => (l._id || l.id || l) === currentUserId)
-          : newLiked);
-
-      const returnedCount =
-        res?.data?.likesCount ??
-        res?.likesCount ??
-        (Array.isArray(res?.post?.likes) ? res.post.likes.length : null);
-
-      setLiked(returnedLiked);
-      if (returnedCount !== null && returnedCount !== undefined) {
-        setLikesCount(returnedCount);
-      }
-      if (onUpdate) {
-        onUpdate({
-          liked: returnedLiked,
-          likesCount: returnedCount !== null && returnedCount !== undefined ? returnedCount : likesCount,
-        });
-      }
-    } else {
-      // Rollback on error
-      setLiked(!newLiked);
-      setLikesCount((prev) => (!newLiked ? prev + 1 : Math.max(0, prev - 1)));
+    if (onUpdate) {
+      onUpdate({
+        liked: newLiked,
+        isLiked: newLiked,
+        likesCount: newCount,
+      });
     }
-    setLikeLoading(false);
+
+    try {
+      const res = await togglePostLike(post._id);
+      const isSuccess =
+        res?.message?.toLowerCase()?.includes("success") ||
+        res?.success === true ||
+        Boolean(res?.data || res?.post);
+
+      if (isSuccess) {
+        const returnedLiked =
+          res?.data?.liked ??
+          res?.liked ??
+          (res?.post?.likes && Array.isArray(res.post.likes)
+            ? res.post.likes.some((l) => (l._id || l.id || l) === currentUserId)
+            : newLiked);
+
+        const serverCount =
+          res?.data?.likesCount ??
+          res?.likesCount ??
+          (Array.isArray(res?.post?.likes) ? res.post.likes.length : undefined);
+
+        const finalCount = typeof serverCount === "number" && serverCount > 0 ? serverCount : newCount;
+
+        setLiked(returnedLiked);
+        setLikesCount(finalCount);
+
+        if (onUpdate) {
+          onUpdate({
+            liked: returnedLiked,
+            isLiked: returnedLiked,
+            likesCount: finalCount,
+          });
+        }
+      } else {
+        // Rollback on failure
+        setLiked(!newLiked);
+        setLikesCount(likesCount);
+        if (onUpdate) {
+          onUpdate({
+            liked: !newLiked,
+            isLiked: !newLiked,
+            likesCount: likesCount,
+          });
+        }
+      }
+    } catch (err) {
+      // Rollback on network error
+      setLiked(!newLiked);
+      setLikesCount(likesCount);
+    } finally {
+      setLikeLoading(false);
+    }
   };
 
   const handleOpenLikesModal = async () => {

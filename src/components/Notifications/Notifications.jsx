@@ -90,15 +90,55 @@ export default function Notifications() {
     }
   };
 
-  // Handle Notification Item Click
+  // Extract Target Post ID from notification item regardless of API structure
+  const extractTargetPostId = (item) => {
+    if (!item) return null;
+
+    if (typeof item.post === "string" && item.post) return item.post;
+    if (item.post?._id) return item.post._id;
+    if (item.post?.id) return item.post.id;
+    if (item.postId) return item.postId;
+    if (item.post_id) return item.post_id;
+
+    if (typeof item.comment?.post === "string" && item.comment.post) return item.comment.post;
+    if (item.comment?.post?._id) return item.comment.post._id;
+    if (item.comment?.post?.id) return item.comment.post.id;
+    if (item.comment?.postId) return item.comment.postId;
+    if (item.comment?.post_id) return item.comment.post_id;
+
+    if (item.targetPostId) return item.targetPostId;
+    if (typeof item.targetPost === "string") return item.targetPost;
+    if (item.targetPost?._id) return item.targetPost._id;
+
+    if (item.entityId && (String(item.entityType || "").toLowerCase().includes("post") || !item.entityType)) return item.entityId;
+    if (item.targetId && (String(item.targetType || "").toLowerCase().includes("post") || !item.targetType)) return item.targetId;
+
+    return null;
+  };
+
+  // Extract Sender User ID
+  const extractSenderUserId = (item) => {
+    if (!item) return null;
+    if (typeof item.sender === "string" && item.sender) return item.sender;
+    if (item.sender?._id) return item.sender._id;
+    if (item.sender?.id) return item.sender.id;
+    if (item.userId) return item.userId;
+    if (item.user?._id) return item.user._id;
+    if (item.actorId) return item.actorId;
+    if (item.actor?._id) return item.actor._id;
+    return null;
+  };
+
+  // Handle Notification Item Click (Navigates directly to the target post)
   const handleItemClick = (notificationItem) => {
     handleMarkAsRead(notificationItem);
 
-    if (notificationItem.post?._id || notificationItem.postId) {
-      const targetPostId = notificationItem.post?._id || notificationItem.postId;
+    const targetPostId = extractTargetPostId(notificationItem);
+    const targetUserId = extractSenderUserId(notificationItem);
+
+    if (targetPostId) {
       navigate(`/post/${targetPostId}`);
-    } else if (notificationItem.sender?._id || notificationItem.userId) {
-      const targetUserId = notificationItem.sender?._id || notificationItem.userId;
+    } else if (targetUserId) {
       navigate(`/profile/${targetUserId}`);
     }
   };

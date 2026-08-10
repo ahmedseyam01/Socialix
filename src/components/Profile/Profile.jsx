@@ -39,52 +39,52 @@ export default function Profile() {
     setPostsLoading(true);
 
     if (userId && !isOwnProfile) {
-      getUserProfileApi(userId).then((res) => {
-        const user = res?.user || res?.data?.user || res?.data || res;
-        const isFol = res?.data?.isFollowing ?? res?.isFollowing ?? false;
-        setIsFollowing(isFol);
+      getUserProfileApi(userId).then((profileResponse) => {
+        const fetchedUserData = profileResponse?.user || profileResponse?.data?.user || profileResponse?.data || profileResponse;
+        const isUserFollowing = profileResponse?.data?.isFollowing ?? profileResponse?.isFollowing ?? false;
+        setIsFollowing(isUserFollowing);
         setProfile({
-          ...user,
-          photo: user?.photo || DEFAULT_API_AVATAR,
+          ...fetchedUserData,
+          photo: fetchedUserData?.photo || DEFAULT_API_AVATAR,
         });
         setLoading(false);
       });
 
-      getUserPostsApi(userId).then((res) => {
-        const postsList = res?.posts || res?.data?.posts || res?.data || [];
+      getUserPostsApi(userId).then((postsResponse) => {
+        const postsList = postsResponse?.posts || postsResponse?.data?.posts || postsResponse?.data || [];
         setUserPosts(Array.isArray(postsList) ? postsList : []);
         setPostsLoading(false);
       });
     } else {
-      getMyProfileApi().then((res) => {
-        const user = res?.data?.user || res?.user || res;
-        const myId = user?._id || user?.id || userProfile?.id || userProfile?._id;
+      getMyProfileApi().then((myProfileResponse) => {
+        const fetchedUserData = myProfileResponse?.data?.user || myProfileResponse?.user || myProfileResponse;
+        const currentUserId = fetchedUserData?._id || fetchedUserData?.id || userProfile?.id || userProfile?._id;
         const savedCustomPhoto = localStorage.getItem("user_custom_photo");
-        const finalPhoto = savedCustomPhoto || user?.photo || DEFAULT_API_AVATAR;
+        const finalPhoto = savedCustomPhoto || fetchedUserData?.photo || DEFAULT_API_AVATAR;
 
         setProfile({
-          ...user,
+          ...fetchedUserData,
           photo: finalPhoto,
         });
 
         if (setUserProfile) {
-          setUserProfile((prev) => ({ ...prev, photo: finalPhoto }));
+          setUserProfile((previousProfile) => ({ ...previousProfile, photo: finalPhoto }));
         }
 
         setLoading(false);
 
-        if (myId) {
-          getUserPostsApi(myId).then((postsRes) => {
-            const postsList = postsRes?.posts || postsRes?.data?.posts || postsRes?.data || [];
-            let localShared = [];
+        if (currentUserId) {
+          getUserPostsApi(currentUserId).then((postsResponse) => {
+            const postsList = postsResponse?.posts || postsResponse?.data?.posts || postsResponse?.data || [];
+            let localSharedPosts = [];
             try {
-              localShared = JSON.parse(localStorage.getItem("mySharedPosts") || "[]");
-            } catch (e) {}
-            const ids = new Set(localShared.map((p) => p._id));
+              localSharedPosts = JSON.parse(localStorage.getItem("mySharedPosts") || "[]");
+            } catch (error) {}
+            const sharedPostIdsSet = new Set(localSharedPosts.map((postItem) => postItem._id));
             const apiPostsArray = Array.isArray(postsList) ? postsList : [];
-            const filteredApi = apiPostsArray.filter((p) => !ids.has(p._id));
-            const combined = isOwnProfile ? [...localShared, ...filteredApi] : apiPostsArray;
-            setUserPosts(combined);
+            const filteredApiPosts = apiPostsArray.filter((postItem) => !sharedPostIdsSet.has(postItem._id));
+            const combinedPosts = isOwnProfile ? [...localSharedPosts, ...filteredApiPosts] : apiPostsArray;
+            setUserPosts(combinedPosts);
             setPostsLoading(false);
           });
         } else {
@@ -97,17 +97,17 @@ export default function Profile() {
   const handleFollowToggle = async () => {
     if (!profile || !profile._id || followLoading) return;
     setFollowLoading(true);
-    const res = await followUserApi(profile._id);
-    if (res?.success || res?.message?.toLowerCase()?.includes("success")) {
-      const currentlyFollowing = res?.data?.following ?? !isFollowing;
+    const followResponse = await followUserApi(profile._id);
+    if (followResponse?.success || followResponse?.message?.toLowerCase()?.includes("success")) {
+      const currentlyFollowing = followResponse?.data?.following ?? !isFollowing;
       setIsFollowing(currentlyFollowing);
 
-      setProfile((prev) => {
-        if (!prev) return prev;
-        const newCount = res?.data?.followersCount ?? (currentlyFollowing ? (prev.followersCount || 0) + 1 : Math.max(0, (prev.followersCount || 0) - 1));
+      setProfile((previousProfile) => {
+        if (!previousProfile) return previousProfile;
+        const updatedFollowersCount = followResponse?.data?.followersCount ?? (currentlyFollowing ? (previousProfile.followersCount || 0) + 1 : Math.max(0, (previousProfile.followersCount || 0) - 1));
         return {
-          ...prev,
-          followersCount: newCount
+          ...previousProfile,
+          followersCount: updatedFollowersCount
         };
       });
     }
@@ -115,50 +115,50 @@ export default function Profile() {
   };
 
   const handlePostUpdate = (postId, updatedData) => {
-    setUserPosts((prev) => {
-      let list = prev;
+    setUserPosts((previousPosts) => {
+      let currentList = previousPosts;
       if (updatedData?.newSharedPost) {
-        list = [updatedData.newSharedPost, ...list];
+        currentList = [updatedData.newSharedPost, ...currentList];
       }
       if (updatedData?.isDeleted) {
-        return list.filter((p) => p._id !== postId);
+        return currentList.filter((postItem) => postItem._id !== postId);
       }
-      return list.map((p) => (p._id === postId ? { ...p, ...updatedData } : p));
+      return currentList.map((postItem) => (postItem._id === postId ? { ...postItem, ...updatedData } : postItem));
     });
   };
 
-  const handleFileChange = async (e) => {
+  const handleFileChange = async (event) => {
     if (!isOwnProfile) return;
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const selectedFile = event.target.files?.[0];
+    if (!selectedFile) return;
 
     setUploading(true);
     setUploadMsg(null);
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const localDataUrl = evt.target.result;
+    const fileReader = new FileReader();
+    fileReader.onload = async (readerEvent) => {
+      const localDataUrl = readerEvent.target.result;
       try {
         localStorage.setItem("user_custom_photo", localDataUrl);
         localStorage.removeItem("user_profile_photo_removed");
-      } catch (err) {}
+      } catch (storageError) {}
 
-      setProfile((prev) => ({ ...prev, photo: localDataUrl }));
-      if (setUserProfile) setUserProfile((prev) => ({ ...prev, photo: localDataUrl }));
+      setProfile((previousProfile) => ({ ...previousProfile, photo: localDataUrl }));
+      if (setUserProfile) setUserProfile((previousProfile) => ({ ...previousProfile, photo: localDataUrl }));
 
-      const res = await uploadProfilePhotoApi(file);
+      const uploadResponse = await uploadProfilePhotoApi(selectedFile);
       const isSuccess =
-        res?.message?.toLowerCase()?.includes("success") ||
-        res?.status === "success" ||
-        res?.user ||
-        res?.data?.user;
+        uploadResponse?.message?.toLowerCase()?.includes("success") ||
+        uploadResponse?.status === "success" ||
+        uploadResponse?.user ||
+        uploadResponse?.data?.user;
 
       if (isSuccess) {
-        const serverPhoto = res?.user?.photo || res?.data?.user?.photo;
-        if (serverPhoto && !serverPhoto.includes("undefined")) {
-          localStorage.setItem("user_custom_photo", serverPhoto);
-          setProfile((prev) => ({ ...prev, photo: serverPhoto }));
-          if (setUserProfile) setUserProfile((prev) => ({ ...prev, photo: serverPhoto }));
+        const serverPhotoUrl = uploadResponse?.user?.photo || uploadResponse?.data?.user?.photo;
+        if (serverPhotoUrl && !serverPhotoUrl.includes("undefined")) {
+          localStorage.setItem("user_custom_photo", serverPhotoUrl);
+          setProfile((previousProfile) => ({ ...previousProfile, photo: serverPhotoUrl }));
+          if (setUserProfile) setUserProfile((previousProfile) => ({ ...previousProfile, photo: serverPhotoUrl }));
         }
         setUploadMsg({ type: "success", text: "Profile photo updated!" });
       } else {
@@ -167,7 +167,7 @@ export default function Profile() {
       setUploading(false);
     };
 
-    reader.readAsDataURL(file);
+    fileReader.readAsDataURL(selectedFile);
 
     if (fileInputRef.current) fileInputRef.current.value = "";
     setTimeout(() => setUploadMsg(null), 3000);

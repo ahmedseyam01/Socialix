@@ -49,91 +49,91 @@ export function getNotificationIcon(type) {
   };
 }
 
-export function getSenderDetails(item) {
-  const senderObj =
-    item.sender ||
-    item.user ||
-    item.actor ||
-    item.from ||
-    item.fromUser ||
-    item.author ||
-    item.createdBy ||
-    item.created_by ||
-    item.entity ||
+export function getSenderDetails(notificationItem) {
+  const senderProfile =
+    notificationItem.sender ||
+    notificationItem.user ||
+    notificationItem.actor ||
+    notificationItem.from ||
+    notificationItem.fromUser ||
+    notificationItem.author ||
+    notificationItem.createdBy ||
+    notificationItem.created_by ||
+    notificationItem.entity ||
     {};
 
-  let name =
-    senderObj.name ||
-    senderObj.username ||
-    item.senderName ||
-    item.userName ||
-    item.actorName ||
-    item.name ||
-    item.username ||
+  let senderName =
+    senderProfile.name ||
+    senderProfile.username ||
+    notificationItem.senderName ||
+    notificationItem.userName ||
+    notificationItem.actorName ||
+    notificationItem.name ||
+    notificationItem.username ||
     "";
 
-  if (!name && typeof senderObj === "string") {
-    name = senderObj;
+  if (!senderName && typeof senderProfile === "string") {
+    senderName = senderProfile;
   }
 
-  let photo =
-    senderObj.photo ||
-    senderObj.profilePhoto ||
-    senderObj.avatar ||
-    item.senderPhoto ||
-    item.userPhoto ||
-    item.photo ||
+  let senderPhotoUrl =
+    senderProfile.photo ||
+    senderProfile.profilePhoto ||
+    senderProfile.avatar ||
+    notificationItem.senderPhoto ||
+    notificationItem.userPhoto ||
+    notificationItem.photo ||
     "";
 
-  if (!name) name = "Someone";
+  if (!senderName) senderName = "Someone";
 
-  const userId = senderObj._id || senderObj.id || item.userId || item.actorId;
+  const senderId = senderProfile._id || senderProfile.id || notificationItem.userId || notificationItem.actorId;
 
-  return { name, photo, userId };
+  return { name: senderName, photo: senderPhotoUrl, userId: senderId };
 }
 
-export function getNotificationDescription(item) {
-  const directMessage = String(
-    item.content || item.message || item.text || item.title || item.description || ""
+export function getNotificationDescription(notificationItem) {
+  const directNotificationMessage = String(
+    notificationItem.content || notificationItem.message || notificationItem.text || notificationItem.title || notificationItem.description || ""
   );
 
-  const isGeneric =
-    !directMessage ||
-    directMessage.toLowerCase().includes("interacted with your profile") ||
-    directMessage.toLowerCase().includes("interacted with your post");
+  const isGenericMessage =
+    !directNotificationMessage ||
+    directNotificationMessage.toLowerCase().includes("interacted with your profile") ||
+    directNotificationMessage.toLowerCase().includes("interacted with your post");
 
-  if (!isGeneric) {
-    return directMessage;
+  if (!isGenericMessage) {
+    return directNotificationMessage;
   }
 
-  const rawType = String(
-    item.type ||
-    item.action ||
-    item.eventType ||
-    item.notificationType ||
-    item.kind ||
-    item.event ||
+  const notificationActionType = String(
+    notificationItem.type ||
+    notificationItem.action ||
+    notificationItem.eventType ||
+    notificationItem.notificationType ||
+    notificationItem.kind ||
+    notificationItem.event ||
     ""
   ).toLowerCase();
 
-  const hasComment = Boolean(item.comment || item.commentId || item.commentText);
+  const hasAssociatedComment = Boolean(notificationItem.comment || notificationItem.commentId || notificationItem.commentText);
 
-  if (rawType.includes("comment_like") || (rawType.includes("like") && hasComment)) {
+  if (notificationActionType.includes("comment_like") || (notificationActionType.includes("like") && hasAssociatedComment)) {
     return "liked your comment";
   }
-  if (rawType.includes("post_like") || rawType.includes("like_post") || rawType.includes("like")) {
+  if (notificationActionType.includes("post_like") || notificationActionType.includes("like_post") || notificationActionType.includes("like")) {
     return "liked your post";
   }
-  if (rawType.includes("comment")) {
-    return item.commentText ? `commented: "${item.commentText}"` : "commented on your post";
+  if (notificationActionType.includes("comment")) {
+    return notificationItem.commentText ? `commented: "${notificationItem.commentText}"` : "commented on your post";
   }
-  if (rawType.includes("follow")) {
+  if (notificationActionType.includes("follow")) {
     return "started following you";
   }
-  if (rawType.includes("share")) {
+  if (notificationActionType.includes("share")) {
     return "shared your post";
   }
-  if (rawType.includes("tag") || rawType.includes("mention")) {
+  if (notificationActionType.includes("tag") || notificationActionType.includes("mention")) {
     return "mentioned you in a post";
   }
 

@@ -7,11 +7,11 @@ import {
   getNotificationDescription,
 } from "./NotificationHelpers";
 
-export default function NotificationItem({ item, onClick }) {
-  const { name: senderName, photo: senderPhoto } = getSenderDetails(item);
-  const actionDescription = getNotificationDescription(item);
-  const style = getNotificationIcon(item.type || item.action);
-  const isUnread = !item.isRead;
+export default function NotificationItem({ notificationItem, onClick }) {
+  const { name: senderName, photo: senderPhoto } = getSenderDetails(notificationItem);
+  const actionDescription = getNotificationDescription(notificationItem);
+  const notificationStyle = getNotificationIcon(notificationItem.type || notificationItem.action);
+  const isUnread = !notificationItem.isRead;
 
   return (
     <div
@@ -35,9 +35,9 @@ export default function NotificationItem({ item, onClick }) {
           className="w-12 h-12 border-2 border-white dark:border-[#0c1021] shadow-sm"
         />
         <div
-          className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white dark:border-[#0c1021] ${style.bgColor} ${style.textColor}`}
+          className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white dark:border-[#0c1021] ${notificationStyle.bgColor} ${notificationStyle.textColor}`}
         >
-          <i className={`${style.icon} text-[10px]`} />
+          <i className={`${notificationStyle.icon} text-[10px]`} />
         </div>
       </div>
 
@@ -51,15 +51,15 @@ export default function NotificationItem({ item, onClick }) {
         </p>
 
         <div className="flex items-center gap-2 mt-1 text-[11px] font-bold text-slate-400">
-          <span>{formatRelativeTime(item.createdAt || item.date)}</span>
+          <span>{formatRelativeTime(notificationItem.createdAt || notificationItem.date)}</span>
         </div>
       </div>
 
       {/* Post Image Thumbnail (If available) */}
-      {item.post?.image && (
+      {notificationItem.post?.image && (
         <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-gray-100 dark:border-[#161b36] shadow-sm hidden sm:block">
           <img
-            src={item.post.image}
+            src={notificationItem.post.image}
             alt="Post preview"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
           />

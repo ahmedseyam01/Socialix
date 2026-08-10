@@ -225,11 +225,11 @@ export default function Notifications() {
           </div>
         ) : filteredNotifications.length > 0 ? (
           <div className="space-y-3">
-            {filteredNotifications.map((item) => (
+            {filteredNotifications.map((notificationItem) => (
               <NotificationItem
-                key={item._id || item.id}
-                item={item}
-                onClick={() => handleItemClick(item)}
+                key={notificationItem._id || notificationItem.id}
+                notificationItem={notificationItem}
+                onClick={() => handleItemClick(notificationItem)}
               />
             ))}
 

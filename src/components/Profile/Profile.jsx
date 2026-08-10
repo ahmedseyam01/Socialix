@@ -207,7 +207,7 @@ export default function Profile() {
         </div>
       ) : (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#f1f5f9] dark:bg-[#050511] w-full overflow-x-hidden font-sans py-4 transition-colors">
-          <div className="max-w-5xl mx-auto px-4">
+          <div className="max-w-6xl mx-auto px-1 sm:px-4">
             {/* ── BREADCRUMB & TABS HEADER ── */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-500 dark:text-slate-400">

@@ -29,12 +29,6 @@ const NAVIGATION_MENU_ITEMS = [
     end: false
   },
   {
-    to: "/notifications",
-    label: "Notifications",
-    icon: <i className="fa-regular fa-bell text-[20px]" />,
-    end: false
-  },
-  {
     to: "/saved",
     label: "Saved",
     icon: <i className="fa-regular fa-bookmark text-[20px]" />,

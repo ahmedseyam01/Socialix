@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Skeleton, Button } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import {
   fetchNotificationsApi,
   markNotificationAsReadApi,

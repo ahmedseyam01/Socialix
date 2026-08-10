@@ -41,13 +41,13 @@ export default function Login() {
 
   const getInputClass = (fieldName) => {
     const baseClass =
-      "w-full rounded-xl border bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-800 outline-none transition-colors duration-300 focus:bg-white";
+      "w-full rounded-xl border bg-slate-50 dark:bg-[#060813] py-3 pl-11 pr-4 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors duration-300 focus:bg-white dark:focus:bg-[#0c1021]";
     if (errors[fieldName]) {
       return `${baseClass} border-red-500 focus:border-red-500`;
     } else if (dirtyFields[fieldName] || touchedFields[fieldName]) {
-      return `${baseClass} border-green-800 focus:border-green-800`;
+      return `${baseClass} border-green-800 dark:border-emerald-500 focus:border-green-800 dark:focus:border-emerald-500`;
     }
-    return `${baseClass} border-slate-200 focus:border-[#016630]`;
+    return `${baseClass} border-slate-200 dark:border-[#161b36] focus:border-[#016630] dark:focus:border-emerald-400`;
   };
   const navigate = useNavigate();
 
@@ -115,7 +115,7 @@ export default function Login() {
             initial={{ opacity: 0, y: -20, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-28px] bg-white shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100"
+            className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-28px] bg-white dark:bg-[#0c1021] shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100 dark:border-[#161b36]"
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-red-500 shrink-0">
               <path
@@ -124,7 +124,7 @@ export default function Login() {
                 clipRule="evenodd"
               />
             </svg>
-            <p className="text-sm font-medium text-slate-800">
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
               Login failed: {typeof apiError === "string" ? apiError.replace(/email/gi, "username") : JSON.stringify(apiError)}
             </p>
           </motion.div>
@@ -135,7 +135,7 @@ export default function Login() {
             initial={{ opacity: 0, y: -20, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-28px] bg-white shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100"
+            className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-28px] bg-white dark:bg-[#0c1021] shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100 dark:border-[#161b36]"
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-green-500 shrink-0">
               <path
@@ -144,17 +144,17 @@ export default function Login() {
                 clipRule="evenodd"
               />
             </svg>
-            <p className="text-sm font-medium text-slate-800">Success: {apiSuccess}</p>
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Success: {apiSuccess}</p>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="min-h-screen flex flex-col lg:flex-row bg-[#fdfdfd] md:bg-[#f8fafc]">
+      <div className="min-h-screen flex flex-col lg:flex-row bg-[#fdfdfd] md:bg-[#f8fafc] dark:bg-[#050511] text-slate-900 dark:text-slate-100 transition-colors">
         {/* Left Side: Branding */}
         <div className="hidden lg:flex lg:w-1/2 flex-col justify-center px-12 xl:px-24 relative overflow-hidden">
           {/* Decorative elements */}
-          <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-green-50 rounded-full blur-3xl opacity-60"></div>
-          <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-green-100 rounded-full blur-3xl opacity-40"></div>
+          <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-green-50 dark:bg-emerald-950/20 rounded-full blur-3xl opacity-60"></div>
+          <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-green-100 dark:bg-emerald-900/20 rounded-full blur-3xl opacity-40"></div>
 
           <div className="relative z-10">
             <motion.div
@@ -163,27 +163,27 @@ export default function Login() {
               transition={{ duration: 0.6 }}
               className="flex items-center gap-5 mb-10"
             >
-              <div className="w-[72px] h-[72px] bg-white rounded-[24px] flex items-center justify-center border border-slate-100 shadow-sm">
-                <i className="fa-regular fa-comment-dots text-[#016630] text-[36px]"></i>
+              <div className="w-[72px] h-[72px] bg-white dark:bg-[#0c1021] rounded-[24px] flex items-center justify-center border border-slate-100 dark:border-[#161b36] shadow-sm">
+                <i className="fa-regular fa-comment-dots text-[#016630] dark:text-emerald-400 text-[36px]"></i>
               </div>
-              <span className="text-5xl font-black text-[#016630] tracking-tight">Socialix</span>
+              <span className="text-5xl font-black text-[#016630] dark:text-emerald-400 tracking-tight">Socialix</span>
             </motion.div>
 
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-5xl xl:text-6xl font-black text-slate-800 leading-[1.1] mb-8"
+              className="text-5xl xl:text-6xl font-black text-slate-800 dark:text-white leading-[1.1] mb-8"
             >
               Welcome Back! <br />
-              Ready to <span className="text-[#016630]">Connect</span> and <span className="text-[#016630]">Share</span>?
+              Ready to <span className="text-[#016630] dark:text-emerald-400">Connect</span> and <span className="text-[#016630] dark:text-emerald-400">Share</span>?
             </motion.h1>
 
             <motion.p
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.4 }}
-              className="text-xl text-slate-500 leading-relaxed max-w-xl"
+              className="text-xl text-slate-500 dark:text-slate-400 leading-relaxed max-w-xl"
             >
               Continue your journey with Socialix. Share your moments, connect with friends, and discover what's happening around you in
               real-time.
@@ -191,20 +191,20 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Right Side: Original Form */}
+        {/* Right Side: Form */}
         <div className="flex-1 flex flex-col justify-center items-center py-10 px-4">
-          <div className="w-full max-w-[450px] m-auto p-8 md:p-10 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl border border-slate-100">
+          <div className="w-full max-w-[450px] m-auto p-8 md:p-10 bg-white dark:bg-[#0c1021] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none rounded-2xl border border-slate-100 dark:border-[#161b36]">
             <div className="mb-8 text-left">
-              <h2 className="text-3xl font-black text-slate-800 tracking-tight leading-tight">
-                Log in <span className="text-[#016630]"> to Socialix</span>
+              <h2 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight leading-tight">
+                Log in <span className="text-[#016630] dark:text-emerald-400"> to Socialix</span>
               </h2>
-              <p className="text-slate-500 mt-2 font-medium">Log in to your account to continue your journey</p>
+              <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Log in to your account to continue your journey</p>
             </div>
             <form onSubmit={handleSubmit(signIn)}>
               <div className="flex flex-col gap-6">
                 <div className="flex flex-col w-full">
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="18"
@@ -230,7 +230,7 @@ export default function Login() {
 
                 <div className="flex flex-col w-full">
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="18"
@@ -269,16 +269,16 @@ export default function Login() {
                   Login
                 </Button>
 
-                <div className="flex flex-col items-center gap-3 mt-4 pt-5 border-t border-gray-100">
-                  <p className="text-[15px] text-gray-700">
+                <div className="flex flex-col items-center gap-3 mt-4 pt-5 border-t border-gray-100 dark:border-[#161b36]">
+                  <p className="text-[15px] text-gray-700 dark:text-gray-300 font-medium">
                     Don't have an account?{" "}
-                    <Link to={"/register"} className="text-green-800 no-underline hover:underline font-bold">
+                    <Link to={"/register"} className="text-green-800 dark:text-emerald-400 no-underline hover:underline font-bold">
                       Sign up
                     </Link>
                   </p>
-                  <p className="text-sm font-medium text-gray-500">
+                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
                     Forgot your password?{" "}
-                    <Link to={"/change-password"} className="text-[#016630] hover:underline">
+                    <Link to={"/change-password"} className="text-[#016630] dark:text-emerald-400 hover:underline">
                       Reset it
                     </Link>
                   </p>
@@ -287,7 +287,6 @@ export default function Login() {
             </form>
           </div>
         </div>
-
       </div>
     </>
   );

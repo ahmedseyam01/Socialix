@@ -81,13 +81,13 @@ export default function Register() {
 
   const getInputClass = (fieldName) => {
     const baseClass =
-      "w-full rounded-xl border bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-800 outline-none transition-colors duration-300 focus:bg-white";
+      "w-full rounded-xl border bg-slate-50 dark:bg-[#060813] py-3 pl-11 pr-4 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors duration-300 focus:bg-white dark:focus:bg-[#0c1021]";
     if (errors[fieldName]) {
       return `${baseClass} border-red-500 focus:border-red-500`;
     } else if (dirtyFields[fieldName] || touchedFields[fieldName]) {
-      return `${baseClass} border-green-800 focus:border-green-800`;
+      return `${baseClass} border-green-800 dark:border-emerald-500 focus:border-green-800 dark:focus:border-emerald-500`;
     }
-    return `${baseClass} border-slate-200 focus:border-[#016630]`;
+    return `${baseClass} border-slate-200 dark:border-[#161b36] focus:border-[#016630] dark:focus:border-emerald-400`;
   };
   const navigate = useNavigate();
 
@@ -127,7 +127,7 @@ export default function Register() {
           initial={{ opacity: 0, y: -20, x: "-50%" }}
           animate={{ opacity: 1, y: 0, x: "-50%" }}
           exit={{ opacity: 0, y: -20, x: "-50%" }}
-          className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-28px] bg-white shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100"
+          className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-28px] bg-white dark:bg-[#0c1021] shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100 dark:border-[#161b36]"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-red-500 shrink-0">
             <path
@@ -136,7 +136,7 @@ export default function Register() {
               clipRule="evenodd"
             />
           </svg>
-          <p className="text-sm font-medium text-slate-800">
+          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
             Registration failed: {typeof apiError === "string" ? apiError : JSON.stringify(apiError)}
           </p>
         </motion.div>
@@ -147,7 +147,7 @@ export default function Register() {
           initial={{ opacity: 0, y: -20, x: "-50%" }}
           animate={{ opacity: 1, y: 0, x: "-50%" }}
           exit={{ opacity: 0, y: -20, x: "-50%" }}
-          className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-28px] bg-white shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100"
+          className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-28px] bg-white dark:bg-[#0c1021] shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100 dark:border-[#161b36]"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-green-500 shrink-0">
             <path
@@ -156,17 +156,17 @@ export default function Register() {
               clipRule="evenodd"
             />
           </svg>
-          <p className="text-sm font-medium text-slate-800">Success: {apiSuccess}</p>
+          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Success: {apiSuccess}</p>
         </motion.div>
       )}
     </AnimatePresence>
 
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#fdfdfd] md:bg-[#f8fafc]">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#fdfdfd] md:bg-[#f8fafc] dark:bg-[#050511] text-slate-900 dark:text-slate-100 transition-colors">
       {/* Left Side: Branding */}
       <div className="hidden lg:flex lg:w-1/2 flex-col justify-center px-12 xl:px-24 relative overflow-hidden">
         {/* Decorative elements */}
-        <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-green-50 rounded-full blur-3xl opacity-60"></div>
-        <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-green-100 rounded-full blur-3xl opacity-40"></div>
+        <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-green-50 dark:bg-emerald-950/20 rounded-full blur-3xl opacity-60"></div>
+        <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-green-100 dark:bg-emerald-900/20 rounded-full blur-3xl opacity-40"></div>
 
         <div className="relative z-10">
           <motion.div
@@ -175,26 +175,26 @@ export default function Register() {
             transition={{ duration: 0.6 }}
             className="flex items-center gap-5 mb-10"
           >
-            <div className="w-[72px] h-[72px] bg-white rounded-[24px] flex items-center justify-center border border-slate-100 shadow-sm">
-              <i className="fa-regular fa-comment-dots text-[#016630] text-[36px]"></i>
+            <div className="w-[72px] h-[72px] bg-white dark:bg-[#0c1021] rounded-[24px] flex items-center justify-center border border-slate-100 dark:border-[#161b36] shadow-sm">
+              <i className="fa-regular fa-comment-dots text-[#016630] dark:text-emerald-400 text-[36px]"></i>
             </div>
-            <span className="text-5xl font-black text-[#016630] tracking-tight">Socialix</span>
+            <span className="text-5xl font-black text-[#016630] dark:text-emerald-400 tracking-tight">Socialix</span>
           </motion.div>
 
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-5xl xl:text-6xl font-black text-slate-800 leading-[1.1] mb-8">
+            className="text-5xl xl:text-6xl font-black text-slate-800 dark:text-white leading-[1.1] mb-8">
             Join Socialix Today! <br />
-            Ready to <span className="text-[#016630]">Connect</span> and <span className="text-[#016630]">Share</span>?
+            Ready to <span className="text-[#016630] dark:text-emerald-400">Connect</span> and <span className="text-[#016630] dark:text-emerald-400">Share</span>?
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="text-xl text-slate-500 leading-relaxed max-w-xl"
+            className="text-xl text-slate-500 dark:text-slate-400 leading-relaxed max-w-xl"
           >
             Create an account and start connecting with people who matter. Share your thoughts, grow your network, and be part of
             something amazing.
@@ -203,18 +203,18 @@ export default function Register() {
       </div>
 
       <div className="flex-1 flex flex-col justify-center items-center py-10 px-4 overflow-y-auto">
-        <div className="w-full max-w-[480px] m-auto p-6 md:p-8 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl border border-slate-100">
+        <div className="w-full max-w-[480px] m-auto p-6 md:p-8 bg-white dark:bg-[#0c1021] shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none rounded-2xl border border-slate-100 dark:border-[#161b36]">
           <div className="mb-8 text-left">
-            <h1 className="text-3xl font-black text-slate-800 tracking-tight leading-tight">
-              Create <span className="text-[#016630]">New Account</span>
+            <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight leading-tight">
+              Create <span className="text-[#016630] dark:text-emerald-400">New Account</span>
             </h1>
-            <p className="text-slate-500 mt-2 font-medium">Join our community and start sharing your moments</p>
+            <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Join our community and start sharing your moments</p>
           </div>
           <form onSubmit={handleSubmit(signUp)}>
             <div className="flex flex-col gap-5">
               <div className="flex flex-col w-full">
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -239,7 +239,7 @@ export default function Register() {
 
               <div className="flex flex-col w-full">
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -271,7 +271,7 @@ export default function Register() {
 
               <div className="flex flex-col w-full">
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -308,7 +308,7 @@ export default function Register() {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       className="lucide lucide-users pointer-events-none
-                    absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
                       aria-hidden="true">
                       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
                       <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
@@ -316,10 +316,10 @@ export default function Register() {
                       <circle cx="9" cy="7" r="4"></circle>
                     </svg>
 
-                    <select name="gender" {...register("gender")} className={getInputClass("gender")}>
-                      <option value="">Select gender</option>
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
+                    <select name="gender" {...register("gender")} className={`${getInputClass("gender")} cursor-pointer`}>
+                      <option value="" className="bg-white dark:bg-[#0c1021] text-slate-800 dark:text-slate-200">Select gender</option>
+                      <option value="male" className="bg-white dark:bg-[#0c1021] text-slate-800 dark:text-slate-200">Male</option>
+                      <option value="female" className="bg-white dark:bg-[#0c1021] text-slate-800 dark:text-slate-200">Female</option>
                     </select>
                   </div>
                   {errors.gender?.message && <p className="text-red-500 text-xs mt-1 text-left font-medium">{errors.gender?.message}</p>}
@@ -327,7 +327,7 @@ export default function Register() {
 
                 <div className="flex flex-col flex-1 w-full relative">
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="18"
@@ -351,7 +351,7 @@ export default function Register() {
                     <input
                       placeholder="Date of birth"
                       {...register("dateOfBirth")}
-                      className={getInputClass("dateOfBirth")}
+                      className={`${getInputClass("dateOfBirth")} dark:[color-scheme:dark]`}
                       type="date"
                       name="dateOfBirth"
                     />
@@ -364,7 +364,7 @@ export default function Register() {
 
               <div className="flex flex-col w-full">
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -399,7 +399,7 @@ export default function Register() {
 
               <div className="flex flex-col w-full">
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -439,9 +439,9 @@ export default function Register() {
               >
                 Register
               </Button>
-              <p className="relative -top-2 text-center">
+              <p className="relative -top-2 text-center text-slate-600 dark:text-slate-400 font-medium">
                 Already have an account?{" "}
-                <Link to={"/login"} className="text-green-800 no-underline hover:underline font-bold">
+                <Link to={"/login"} className="text-green-800 dark:text-emerald-400 no-underline hover:underline font-bold">
                   Sign in
                 </Link>
               </p>
@@ -451,6 +451,5 @@ export default function Register() {
       </div>
 
     </div>
-  </>
-
+  </>;
 }

@@ -272,9 +272,9 @@ export default function Profile() {
                   <ProfileInfo profile={profile} />
 
                   {/* ── USER POSTS SECTION ── */}
-                  <div className="bg-white dark:bg-[#0c1021] rounded-3xl p-6 md:p-8 border border-gray-100 dark:border-[#161b36] shadow-sm mb-12">
-                    <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-50 dark:border-[#161b36]">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-[#052317] text-[#016630] dark:text-[#10b981] flex items-center justify-center text-lg shadow-sm border border-transparent dark:border-[#07422b]">
+                  <div className="mb-12">
+                    <div className="flex items-center gap-3 mb-6 px-1">
+                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#0c1021] text-[#016630] dark:text-[#10b981] flex items-center justify-center text-lg shadow-sm border border-gray-100 dark:border-[#161b36]">
                         <i className="fa-regular fa-file-lines" />
                       </div>
                       <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
@@ -285,7 +285,7 @@ export default function Profile() {
                     {postsLoading ? (
                       <Loading />
                     ) : userPosts.length > 0 ? (
-                      <div className="space-y-6">
+                      <div className="space-y-5">
                         {userPosts.map((postItem) => (
                           <PostCard
                             key={postItem._id}
@@ -295,7 +295,7 @@ export default function Profile() {
                         ))}
                       </div>
                     ) : (
-                      <div className="text-center py-16 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200 text-slate-400 font-medium">
+                      <div className="bg-white dark:bg-[#0c1021] p-8 rounded-3xl border border-gray-100 dark:border-[#161b36] text-center py-16 text-slate-400 font-medium">
                         <i className="fa-regular fa-folder-open text-4xl mb-3 text-slate-300 block" />
                         No posts published by {profile?.name?.split(" ")[0]} yet.
                       </div>

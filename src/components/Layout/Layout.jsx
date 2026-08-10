@@ -17,7 +17,7 @@ export default function Layout() {
         <Navbar />
 
         {/* Dynamic Main Layout */}
-        <main className="flex-1 pt-4 pb-10 px-4">
+        <main className="flex-1 pt-4 pb-10 px-2 sm:px-4">
           <div className={`max-w-[1400px] mx-auto gap-6 items-start ${
             (isSuggestionsPageRoute || isProfilePage)
               ? "block" 

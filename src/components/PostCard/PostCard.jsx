@@ -373,7 +373,7 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
       )}
 
       {post && (
-        <Card className="w-full bg-white dark:bg-[#0c1021] shadow-md border border-gray-100 dark:border-[#161b36] rounded-[22px] overflow-hidden transition-all duration-300 hover:shadow-lg">
+        <Card className="w-full bg-white dark:bg-[#0c1021] shadow-sm sm:shadow-md border-x-0 sm:border-x border-y border-gray-100 dark:border-[#161b36] rounded-none sm:rounded-[22px] overflow-hidden transition-all duration-300 hover:shadow-lg">
           {/* ── Card Header ── */}
           <CardHeader className="flex justify-between items-center p-3.5 sm:p-5 pb-2 sm:pb-3 border-b-0">
             <Link to={authorId ? `/profile/${authorId}` : "/profile"} className="flex gap-2.5 sm:gap-3.5 items-center no-underline text-inherit group min-w-0 flex-1 pr-2">

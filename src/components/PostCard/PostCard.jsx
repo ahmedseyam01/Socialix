@@ -373,30 +373,30 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
       )}
 
       {post && (
-        <Card className="w-full bg-white shadow-md border border-gray-100 rounded-[20px] overflow-hidden transition-all duration-300 hover:shadow-lg">
+        <Card className="w-full bg-white dark:bg-[#0c1021] shadow-md border border-gray-100 dark:border-[#161b36] rounded-[22px] overflow-hidden transition-all duration-300 hover:shadow-lg">
           {/* ── Card Header ── */}
-          <CardHeader className="flex justify-between items-center p-5 pb-3">
-            <Link to={authorId ? `/profile/${authorId}` : "/profile"} className="flex gap-3.5 items-center no-underline text-inherit group">
-              <div className="relative cursor-pointer">
-                <UserAvatar user={post.user} size="xl" />
-                <span className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-[3px] border-white rounded-full" />
+          <CardHeader className="flex justify-between items-center p-3.5 sm:p-5 pb-2 sm:pb-3 border-b-0">
+            <Link to={authorId ? `/profile/${authorId}` : "/profile"} className="flex gap-2.5 sm:gap-3.5 items-center no-underline text-inherit group min-w-0 flex-1 pr-2">
+              <div className="relative cursor-pointer shrink-0">
+                <UserAvatar user={post.user} size="lg" />
+                <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-white dark:border-[#0c1021] rounded-full" />
               </div>
-              <div className="flex flex-col">
-                <h4 className="text-[17px] font-extrabold leading-none text-gray-900 group-hover:text-[#016630] transition-colors tracking-tight">
+              <div className="flex flex-col min-w-0">
+                <h4 className="text-[15px] sm:text-[17px] font-extrabold leading-tight text-slate-900 dark:text-white group-hover:text-[#016630] dark:group-hover:text-emerald-400 transition-colors tracking-tight truncate">
                   {post.user?.name || "Anonymous"}
                 </h4>
-                <div className="flex items-center gap-1.5 mt-1.5 text-gray-400 text-[13px] font-semibold">
-                  <span className="font-bold text-gray-500">
+                <div className="flex items-center gap-1.5 mt-0.5 sm:mt-1 text-slate-400 text-[12px] sm:text-[13px] font-semibold flex-wrap">
+                  <span className="font-bold text-slate-500 dark:text-slate-400 truncate max-w-[100px] sm:max-w-none">
                     @{post.user?.name ? post.user.name.split(" ")[0].toLowerCase() : "user"}
                   </span>
                   <span className="opacity-30">•</span>
-                  <span>{formatTimeAgo(post.createdAt)}</span>
+                  <span className="shrink-0">{formatTimeAgo(post.createdAt)}</span>
                 </div>
               </div>
             </Link>
 
             {/* Header Right Action Controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* Top-Right Circular Bookmark Badge Button */}
               <button
                 onClick={handleBookmarkToggle}
@@ -405,7 +405,7 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 border-0 ${
                   isBookmarked
                     ? "bg-[#016630] text-white shadow-xs hover:bg-[#014d24]"
-                    : "bg-green-50 text-[#016630] hover:bg-green-100"
+                    : "bg-green-50 dark:bg-[#052317] text-[#016630] dark:text-emerald-400 hover:bg-green-100"
                 } ${bookmarkLoading ? "opacity-60 pointer-events-none" : ""}`}
               >
                 {bookmarkLoading ? (
@@ -421,11 +421,11 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
                   isIconOnly
                   variant="light"
                   radius="full"
-                  size="md"
-                  className="text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                  size="sm"
+                  className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:hover:bg-[#141933]"
                   onClick={() => setShowMenu((prev) => !prev)}
                 >
-                  <i className="fa-solid fa-ellipsis text-xl" />
+                  <i className="fa-solid fa-ellipsis text-lg sm:text-xl" />
                 </Button>
 
                 {showMenu && (
@@ -481,28 +481,28 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
           </CardHeader>
 
           {/* ── Card Body ── */}
-          <CardBody className="px-5 py-2 overflow-visible">
+          <CardBody className="px-3.5 sm:px-6 py-2 overflow-visible">
             {postBody && (
-              <p className="text-gray-800 text-[16px] mt-2 ml-3 mb-4 font-medium leading-[1.6] whitespace-pre-wrap tracking-wide">
+              <p className="text-slate-800 dark:text-slate-200 text-[15px] sm:text-[16px] mt-1 sm:mt-2 ml-1 sm:ml-2 mb-3 sm:mb-4 font-medium leading-[1.6] whitespace-pre-wrap tracking-wide">
                 {postBody}
               </p>
             )}
 
             {/* ── Nested Quoted Shared Post Box ── */}
             {sharedPost && (
-              <div className="w-full bg-[#f4f6fa] rounded-[20px] border border-gray-200/80 p-4 mb-4 transition-all hover:border-gray-300 shadow-xs">
+              <div className="w-full bg-slate-50 dark:bg-[#060813] rounded-2xl border border-gray-200/80 dark:border-[#161b36] p-3 sm:p-4.5 mb-4 transition-all shadow-xs">
                 {/* Quoted Header */}
-                <div className="flex justify-between items-center mb-3">
+                <div className="flex items-center justify-between gap-2 mb-3">
                   <Link
                     to={sharedPost.user?._id ? `/profile/${sharedPost.user._id}` : "/profile"}
-                    className="flex items-center gap-2.5 no-underline text-inherit group"
+                    className="flex items-center gap-2.5 no-underline text-inherit group min-w-0 flex-1"
                   >
-                    <UserAvatar user={sharedPost.user} size="md" />
-                    <div className="flex flex-col">
-                      <span className="font-bold text-[14.5px] text-gray-900 group-hover:text-[#016630] transition-colors">
+                    <UserAvatar user={sharedPost.user} size="md" className="shrink-0" />
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-bold text-[14px] sm:text-[15px] text-slate-900 dark:text-white group-hover:text-[#016630] dark:group-hover:text-emerald-400 transition-colors truncate">
                         {sharedPost.user?.name || "Original Author"}
                       </span>
-                      <span className="text-gray-400 text-[12px] font-semibold">
+                      <span className="text-slate-400 text-[11px] sm:text-[12px] font-semibold truncate">
                         @{sharedPost.user?.name ? sharedPost.user.name.split(" ")[0].toLowerCase() : "user"}
                       </span>
                     </div>
@@ -510,15 +510,15 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
 
                   <Link
                     to={`/post/${sharedPost._id || post._id}`}
-                    className="text-[#016630] hover:text-[#014d24] font-extrabold text-[13px] hover:underline flex items-center gap-1.5 no-underline transition-colors"
+                    className="text-[#016630] dark:text-emerald-400 hover:text-[#014d24] font-extrabold text-[12px] sm:text-[13px] hover:underline flex items-center gap-1.5 no-underline transition-colors shrink-0 whitespace-nowrap bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg"
                   >
-                    Original Post <i className="fa-solid fa-arrow-up-right-from-square text-[11px]" />
+                    <span>Original Post</span> <i className="fa-solid fa-arrow-up-right-from-square text-[10px]" />
                   </Link>
                 </div>
 
                 {/* Quoted Body Text */}
                 {(sharedPost.body || sharedPost.content) && (
-                  <p className="text-gray-700 text-[15px] font-medium leading-relaxed mb-3 whitespace-pre-wrap px-1">
+                  <p className="text-slate-700 dark:text-slate-200 text-[14.5px] sm:text-[15.5px] font-medium leading-relaxed mb-3 whitespace-pre-wrap px-1">
                     {sharedPost.body || sharedPost.content}
                   </p>
                 )}
@@ -526,13 +526,13 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
                 {/* Quoted Image */}
                 {sharedPost.image && (
                   <div
-                    className="w-full rounded-[14px] overflow-hidden border border-gray-100 shadow-sm bg-gray-100 cursor-pointer"
+                    className="w-full rounded-xl sm:rounded-2xl overflow-hidden border border-gray-100 dark:border-[#161b36] shadow-sm bg-gray-100 dark:bg-slate-900 cursor-pointer"
                     onClick={() => setIsImageModalOpen(true)}
                   >
                     <img
                       src={sharedPost.image}
                       alt="Original post media"
-                      className="w-full h-auto max-h-[500px] object-cover hover:scale-[1.01] transition-transform duration-500"
+                      className="w-full h-auto max-h-[550px] object-cover hover:scale-[1.01] transition-transform duration-500"
                       loading="lazy"
                     />
                   </div>
@@ -567,91 +567,90 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
               </div>
             )}
 
-            <Divider className="my-2 bg-gray-50" />
+            <Divider className="my-2 bg-gray-50 dark:bg-[#161b36]" />
 
             {/* ── Stats Row ── */}
-            <div className="flex justify-between items-center px-1 text-gray-400 text-[14px] font-bold py-2.5">
-              <div className="flex items-center gap-5">
+            <div className="flex justify-between items-center px-1 text-gray-400 text-[13px] sm:text-[14px] font-bold py-2">
+              <div className="flex items-center gap-3 sm:gap-5">
                 {/* Likes count — clickable to open who liked modal */}
                 <button
                   onClick={handleOpenLikesModal}
-                  className={`flex items-center gap-2.5 cursor-pointer group transition-all ${likesCount === 0 ? "pointer-events-none" : ""}`}
+                  className={`flex items-center gap-2 cursor-pointer group transition-all ${likesCount === 0 ? "pointer-events-none" : ""}`}
                 >
-                  <div className={`p-2.5 rounded-full transition-all duration-300 ${liked ? "bg-blue-100" : "bg-blue-50 group-hover:bg-blue-100"}`}>
-                    <i className={`fa-solid fa-thumbs-up text-[15px] ${liked ? "text-blue-600" : "text-blue-500"}`} />
+                  <div className={`p-2 rounded-full transition-all duration-300 ${liked ? "bg-blue-100 dark:bg-blue-950/60" : "bg-blue-50 dark:bg-blue-950/30 group-hover:bg-blue-100"}`}>
+                    <i className={`fa-solid fa-thumbs-up text-[13px] sm:text-[15px] ${liked ? "text-blue-600 dark:text-blue-400" : "text-blue-500"}`} />
                   </div>
-                  <span className={`font-bold text-[15px] transition-colors ${liked ? "text-blue-600" : "text-gray-500 group-hover:text-blue-600"}`}>
+                  <span className={`font-bold text-[13px] sm:text-[15px] transition-colors ${liked ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400 group-hover:text-blue-600"}`}>
                     {likesCount}
                   </span>
                 </button>
 
-                <div className="flex items-center gap-2.5 cursor-pointer group">
-                  <div className="bg-purple-50 group-hover:bg-purple-100 p-2.5 rounded-full transition-all duration-300">
-                    <i className="fa-solid fa-share-nodes text-purple-500 text-[15px]" />
+                <div className="flex items-center gap-2 cursor-pointer group">
+                  <div className="bg-purple-50 dark:bg-purple-950/30 group-hover:bg-purple-100 p-2 rounded-full transition-all duration-300">
+                    <i className="fa-solid fa-share-nodes text-purple-500 text-[13px] sm:text-[15px]" />
                   </div>
-                  <span className="group-hover:text-purple-600 transition-colors font-bold text-gray-500 text-[15px]">{sharesCount}</span>
+                  <span className="group-hover:text-purple-600 transition-colors font-bold text-slate-500 dark:text-slate-400 text-[13px] sm:text-[15px]">{sharesCount}</span>
                 </div>
               </div>
 
               {!isSingleView ? (
-                <Link to={`/post/${post._id}`} className="cursor-pointer hover:text-gray-700 transition-colors font-extrabold text-[13px] uppercase tracking-wider text-gray-500 no-underline">
+                <Link to={`/post/${post._id}`} className="cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 transition-colors font-extrabold text-[12px] sm:text-[13px] uppercase tracking-wider text-slate-400 no-underline">
                   {totalInteractionCount} comments
                 </Link>
               ) : (
-                <div className="font-extrabold text-[13px] uppercase tracking-wider text-gray-500">
+                <div className="font-extrabold text-[12px] sm:text-[13px] uppercase tracking-wider text-slate-400">
                   {totalInteractionCount} comments
                 </div>
               )}
             </div>
 
-            <Divider className="my-2 bg-gray-50" />
+            <Divider className="my-2 bg-gray-50 dark:bg-[#161b36]" />
 
             {/* ── Action Buttons ── */}
-            <div className="flex justify-between items-center py-1 gap-2">
+            <div className="flex justify-between items-center py-1 gap-1 sm:gap-2">
               {/* Like Button */}
               <button
                 onClick={handleLikeToggle}
                 disabled={likeLoading}
-                className={`flex flex-1 items-center justify-center gap-2.5 font-bold text-[15px] py-3.5 rounded-xl cursor-pointer transition-all active:scale-95 select-none
+                className={`flex flex-1 items-center justify-center gap-1.5 sm:gap-2.5 font-bold text-[13px] sm:text-[15px] py-2.5 sm:py-3.5 rounded-xl cursor-pointer transition-all active:scale-95 select-none
                   ${liked
                     ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100"
-                    : "text-gray-500 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
+                    : "text-slate-500 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
                   } ${likeLoading ? "opacity-60 pointer-events-none" : ""}`}
               >
                 {likeLoading ? (
-                  <i className="fa-solid fa-spinner fa-spin text-xl" />
+                  <i className="fa-solid fa-spinner fa-spin text-base sm:text-xl" />
                 ) : (
-                  <i className={`text-xl ${liked ? "fa-solid fa-thumbs-up" : "fa-regular fa-thumbs-up"}`} />
+                  <i className={`text-base sm:text-xl ${liked ? "fa-solid fa-thumbs-up" : "fa-regular fa-thumbs-up"}`} />
                 )}
-                {liked ? "Liked" : "Like"}
+                <span>{liked ? "Liked" : "Like"}</span>
               </button>
 
               {/* Comment Button */}
               <button
                 onClick={() => setShowCommentInput(!showCommentInput)}
-                className={`flex flex-1 items-center justify-center gap-2.5 font-bold text-[15px] py-3.5 rounded-xl cursor-pointer transition-all active:scale-95 select-none
+                className={`flex flex-1 items-center justify-center gap-1.5 sm:gap-2.5 font-bold text-[13px] sm:text-[15px] py-2.5 sm:py-3.5 rounded-xl cursor-pointer transition-all active:scale-95 select-none
                   ${showCommentInput
                     ? "text-[#016630] dark:text-emerald-400 bg-green-50 dark:bg-green-950/40 hover:bg-green-100"
-                    : "text-gray-500 dark:text-gray-300 hover:text-[#016630] dark:hover:text-emerald-400 hover:bg-green-50 dark:hover:bg-green-950/30"
+                    : "text-slate-500 dark:text-slate-300 hover:text-[#016630] dark:hover:text-emerald-400 hover:bg-green-50 dark:hover:bg-green-950/30"
                   }`}
               >
-                <i className={`text-xl ${showCommentInput ? "fa-solid fa-comment" : "fa-regular fa-comment"}`} />
-                Comment
+                <i className={`text-base sm:text-xl ${showCommentInput ? "fa-solid fa-comment" : "fa-regular fa-comment"}`} />
+                <span>Comment</span>
               </button>
 
               {/* Share Button */}
               <button
                 onClick={openShareModal}
                 disabled={shareLoading}
-                className={`flex flex-1 items-center justify-center gap-2.5 font-bold text-gray-500 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/30 text-[15px] py-3.5 rounded-xl cursor-pointer transition-all active:scale-95 select-none ${shareLoading ? "opacity-60 pointer-events-none" : ""
-                  }`}
+                className={`flex flex-1 items-center justify-center gap-1.5 sm:gap-2.5 font-bold text-slate-500 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/30 text-[13px] sm:text-[15px] py-2.5 sm:py-3.5 rounded-xl cursor-pointer transition-all active:scale-95 select-none ${shareLoading ? "opacity-60 pointer-events-none" : ""}`}
               >
                 {shareLoading ? (
-                  <i className="fa-solid fa-spinner fa-spin text-xl text-purple-600" />
+                  <i className="fa-solid fa-spinner fa-spin text-base sm:text-xl text-purple-600" />
                 ) : (
-                  <i className="fa-regular fa-share-from-square text-xl" />
+                  <i className="fa-regular fa-share-from-square text-base sm:text-xl" />
                 )}
-                Share
+                <span>Share</span>
               </button>
             </div>
 

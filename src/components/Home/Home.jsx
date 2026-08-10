@@ -272,7 +272,7 @@ export default function Home() {
   const canPost = (postText.trim().length > 0 || selectedImage !== null) && !posting;
 
   return <>
-    <div className="max-w-[800px] mx-auto flex flex-col gap-5 sm:gap-6 px-0.5 sm:px-0">
+    <div className="max-w-full sm:max-w-[760px] mx-auto flex flex-col gap-4 sm:gap-6 px-0 sm:px-0">
 
       {/* ── Toast notification ── */}
       {postMsg && (

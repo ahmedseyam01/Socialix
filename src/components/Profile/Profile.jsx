@@ -272,20 +272,11 @@ export default function Profile() {
                   <ProfileInfo profile={profile} />
 
                   {/* ── USER POSTS SECTION ── */}
-                  <div className="mb-12 max-w-full sm:max-w-[760px] mx-auto">
-                    <div className="flex items-center gap-3 mb-6 px-3 sm:px-1">
-                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#0c1021] text-[#016630] dark:text-[#10b981] flex items-center justify-center text-lg shadow-sm border border-gray-100 dark:border-[#161b36]">
-                        <i className="fa-regular fa-file-lines" />
-                      </div>
-                      <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                        {profile?.name?.split(" ")[0]} <span className="text-[#016630] dark:text-emerald-400">Posts</span>
-                      </h2>
-                    </div>
-
+                  <div className="mb-12 mt-6">
                     {postsLoading ? (
                       <Loading />
                     ) : userPosts.length > 0 ? (
-                      <div className="space-y-5">
+                      <div className="space-y-6">
                         {userPosts.map((postItem) => (
                           <PostCard
                             key={postItem._id}

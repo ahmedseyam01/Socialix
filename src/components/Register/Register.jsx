@@ -60,6 +60,8 @@ export default function Register() {
   const [apiError, setApiError] = useState(null);
   const [apiSuccess, setApiSuccess] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [dateInputType, setDateInputType] = useState("text");
+
   const {
     handleSubmit,
     register,
@@ -78,6 +80,8 @@ export default function Register() {
     },
     resolver: zodResolver(schema),
   });
+
+  const { ref: dateRegisterRef, onBlur: dateRegisterOnBlur, ...dateRegisterRest } = register("dateOfBirth");
 
   const getInputClass = (fieldName) => {
     const baseClass =
@@ -350,9 +354,17 @@ export default function Register() {
 
                     <input
                       placeholder="Date of birth"
-                      {...register("dateOfBirth")}
+                      {...dateRegisterRest}
+                      ref={dateRegisterRef}
+                      type={dateInputType}
+                      onFocus={() => setDateInputType("date")}
+                      onBlur={(e) => {
+                        dateRegisterOnBlur(e);
+                        if (!e.target.value) {
+                          setDateInputType("text");
+                        }
+                      }}
                       className={`${getInputClass("dateOfBirth")} dark:[color-scheme:dark] w-full min-w-0 max-w-full box-border`}
-                      type="date"
                       name="dateOfBirth"
                     />
                   </div>

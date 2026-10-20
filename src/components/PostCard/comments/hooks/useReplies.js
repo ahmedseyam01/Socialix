@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getCommentRepliesApi } from "../../../../api/comments";
+import * as commentsApi from "../../../../api/comments";
 import { commentIdOf } from "../commentHelpers";
 
 /** Replies of one comment: lazy-loaded the first time they're shown. */
@@ -11,10 +11,9 @@ export default function useReplies(comment, postId) {
 
   const fetchReplies = async () => {
     setIsLoading(true);
-    const res = await getCommentRepliesApi(postId, commentIdOf(comment), 1, 10);
-    const list = res?.data?.replies || res?.replies || res?.data;
-    if (res?.success !== false && Array.isArray(list)) {
-      setReplies(list);
+    const result = await commentsApi.getReplies(postId, commentIdOf(comment), 1, 10);
+    if (result.success) {
+      setReplies(result.replies);
       setHasFetched(true);
     }
     setIsLoading(false);

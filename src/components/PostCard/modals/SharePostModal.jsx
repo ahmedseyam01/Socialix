@@ -3,7 +3,7 @@ import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
 import UserAvatar from "../../UserAvatar/UserAvatar";
 import { useToast } from "../../ui/toastContext";
-import { sharePostApi } from "../../../api/posts";
+import * as postsApi from "../../../api/posts";
 import { formatTimeAgo } from "../../../utils/timeFormat";
 
 /**
@@ -18,14 +18,14 @@ export default function SharePostModal({ post, body, currentUser, onClose, onSha
   const handleShare = async () => {
     if (isSharing) return;
     setIsSharing(true);
-    const res = await sharePostApi(post._id, caption);
+    const result = await postsApi.sharePost(post._id, caption);
     setIsSharing(false);
 
-    if (res?.success === false) {
-      toast.error(res?.message || "Failed to share post.");
+    if (!result.success) {
+      toast.error(result.message || "Failed to share post.");
       return;
     }
-    const created = res?.data?.post || res?.post || (res?.data?._id ? res.data : null);
+    const created = result.post;
     const sharedPost = created && {
       ...created,
       user: created.user?.name ? created.user : currentUser,

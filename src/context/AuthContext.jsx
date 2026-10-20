@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { AuthContext, DEFAULT_API_AVATAR } from "./contexts";
 import { getDecodedTokenProfile } from "../utils/authHelpers";
-import { fetchUserProfileAPI } from "../api/users";
+import { fetchCurrentUser } from "../api/users";
 import { isUnauthorized } from "../api/client";
-import { clearUserSession } from "../utils/session";
+import { clearUserSession, getToken, setToken } from "../utils/session";
 
 function profileFromToken() {
   const decoded = getDecodedTokenProfile();
@@ -11,13 +11,13 @@ function profileFromToken() {
 }
 
 export default function AuthContextProvider({ children }) {
-  const [isLoggedIn, setisLoggedIn] = useState(() => localStorage.getItem("token") != null);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => getToken() !== null);
   const [userProfile, setUserProfile] = useState(profileFromToken);
   const [isProfileLoading, setIsProfileLoading] = useState(isLoggedIn);
 
   const logout = useCallback(() => {
     clearUserSession();
-    setisLoggedIn(false);
+    setIsLoggedIn(false);
     setUserProfile(null);
     setIsProfileLoading(false);
   }, []);
@@ -25,17 +25,17 @@ export default function AuthContextProvider({ children }) {
   const login = useCallback((token) => {
     // Drop anything left over from a previous account on this browser
     clearUserSession();
-    localStorage.setItem("token", token);
+    setToken(token);
     setUserProfile(profileFromToken());
     setIsProfileLoading(true);
-    setisLoggedIn(true);
+    setIsLoggedIn(true);
   }, []);
 
   useEffect(() => {
     if (!isLoggedIn) return;
     let cancelled = false;
 
-    fetchUserProfileAPI()
+    fetchCurrentUser()
       .then((fetchedUser) => {
         if (cancelled || !fetchedUser) return;
         setUserProfile((prev) => ({
@@ -45,14 +45,13 @@ export default function AuthContextProvider({ children }) {
           name: fetchedUser.name || fetchedUser.username || prev?.name,
           username: fetchedUser.username || prev?.username,
           email: fetchedUser.email || prev?.email,
-          photo: fetchedUser.photo || fetchedUser.profilePic || fetchedUser.image || DEFAULT_API_AVATAR,
+          photo: fetchedUser.photo || DEFAULT_API_AVATAR,
         }));
       })
       .catch((err) => {
-        if (cancelled) return;
-        // Only an invalid/expired token logs the user out — not a slow or offline network
-        if (isUnauthorized(err)) logout();
-        else console.warn("Could not refresh user profile:", err.message);
+        // Only an invalid/expired token logs the user out — a slow or offline network
+        // keeps the session, and the profile from the token stays on screen
+        if (!cancelled && isUnauthorized(err)) logout();
       })
       .finally(() => {
         if (!cancelled) setIsProfileLoading(false);

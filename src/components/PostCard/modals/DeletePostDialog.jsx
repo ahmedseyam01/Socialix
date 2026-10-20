@@ -2,7 +2,7 @@ import { useState } from "react";
 import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
 import { useToast } from "../../ui/toastContext";
-import { deletePostApi } from "../../../api/posts";
+import * as postsApi from "../../../api/posts";
 
 export default function DeletePostDialog({ postId, onClose, onDeleted }) {
   const toast = useToast();
@@ -11,11 +11,11 @@ export default function DeletePostDialog({ postId, onClose, onDeleted }) {
   const handleDelete = async () => {
     if (isDeleting) return;
     setIsDeleting(true);
-    const res = await deletePostApi(postId);
+    const result = await postsApi.deletePost(postId);
     setIsDeleting(false);
 
-    if (res?.success === false) {
-      toast.error(res?.message || "Failed to delete post.");
+    if (!result.success) {
+      toast.error(result.message || "Failed to delete post.");
       return;
     }
     toast.success("Post deleted.");

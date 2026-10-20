@@ -2,9 +2,8 @@ import "./App.css";
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import Layout from "./components/Layout/Layout";
-import Auth from "./components/Layout/Auth";
-import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
-import AuthProtectedRoute from "./components/AuthProtectedRoute/AuthProtectedRoute";
+import ProtectedRoute from "./components/routes/ProtectedRoute";
+import GuestRoute from "./components/routes/GuestRoute";
 
 // Pages are code-split so the first load only downloads what it shows
 const Home = lazy(() => import("./components/Home/Home"));
@@ -12,7 +11,7 @@ const Profile = lazy(() => import("./components/Profile/Profile"));
 const Login = lazy(() => import("./components/Login/Login"));
 const Register = lazy(() => import("./components/Register/Register"));
 const NotFound = lazy(() => import("./components/NotFound/NotFound"));
-const SinglePosts = lazy(() => import("./components/SinglePosts/SinglePosts"));
+const SinglePost = lazy(() => import("./components/SinglePost/SinglePost"));
 const ChangePassword = lazy(() => import("./components/ChangePassword/ChangePassword"));
 const Suggestions = lazy(() => import("./components/Suggestions/Suggestions"));
 const SavedPosts = lazy(() => import("./components/SavedPosts/SavedPosts"));
@@ -48,7 +47,7 @@ const routers = createBrowserRouter([
       { path: "profile/:userId", element: page(Profile) },
       { path: "suggestions", element: page(Suggestions) },
       { path: "notifications", element: page(Notifications) },
-      { path: "post/:id", element: page(SinglePosts) },
+      { path: "post/:id", element: page(SinglePost) },
       { path: "change-password", element: page(ChangePassword) },
       { path: "saved", element: page(SavedPosts) },
       { path: "my-posts", element: page(MyPosts) },
@@ -63,11 +62,7 @@ const routers = createBrowserRouter([
   },
   {
     path: "",
-    element: (
-      <AuthProtectedRoute>
-        <Auth />
-      </AuthProtectedRoute>
-    ),
+    element: <GuestRoute />,
     children: [
       { path: "register", element: page(Register) },
       { path: "login", element: page(Login) },

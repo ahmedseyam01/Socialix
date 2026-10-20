@@ -1,45 +1,57 @@
 import axios from "axios";
-import api, { API_BASE_URL, toErrorResult } from "./client";
+import api, { API_BASE_URL, request } from "./client";
+import { dataEntity, itemFrom, listFrom, valueFrom } from "./normalize";
 
-async function call(request) {
-  try {
-    const { data } = await request();
-    return data;
-  } catch (err) {
-    return toErrorResult(err);
-  }
+/** The token may come at the top level, inside data, or as data itself */
+const pickToken = (body) => ({
+  token: valueFrom(body, "string", "token") ?? body?.user?.token ?? (typeof body?.data === "string" ? body.data : undefined),
+});
+
+const pickUser = (body) => ({ user: itemFrom(body, "user") ?? dataEntity(body) });
+
+// ── Auth (sent without the token) ──
+export const signIn = (values) => request(() => axios.post(`${API_BASE_URL}/users/signin`, values), pickToken);
+
+export const signUp = (values) => request(() => axios.post(`${API_BASE_URL}/users/signup`, values));
+
+export const changePassword = ({ password, newPassword }) =>
+  request(() => api.patch("/users/change-password", { password, newPassword }), pickToken);
+
+/**
+ * The logged-in user. Unlike the rest of this file it throws on failure,
+ * so AuthContext can tell an invalid token (401) from a network error.
+ */
+export async function fetchCurrentUser() {
+  const { data } = await api.get("/users/profile-data", { timeout: 10000 });
+  return pickUser(data).user;
 }
 
-// ── Auth (no token attached) ──
-export const sendLoginData = (values) => call(() => axios.post(`${API_BASE_URL}/users/signin`, values));
+export const getMyProfile = () => request(() => api.get("/users/profile-data"), pickUser);
 
-export const sendRegisterData = (values) => call(() => axios.post(`${API_BASE_URL}/users/signup`, values));
-
-export const sendChangePasswordData = (values) =>
-  call(() =>
-    api.patch("/users/change-password", { password: values.password, newPassword: values.newPassword })
+export const getUserProfile = (userId) =>
+  request(
+    () => api.get(`/users/${userId}/profile`),
+    (body) => ({ ...pickUser(body), isFollowing: valueFrom(body, "boolean", "isFollowing") ?? false })
   );
 
-// Throws on failure so callers can tell an invalid token (401) from a network error
-export async function fetchUserProfileAPI() {
-  const { data } = await api.get("/users/profile-data", { timeout: 10000 });
-  return data?.data?.user || data?.user || null;
-}
+export const getUserPosts = (userId, limit = 10, page = 1) =>
+  request(() => api.get(`/users/${userId}/posts`, { params: { limit, page } }), (body) => ({ posts: listFrom(body, "posts") }));
 
-export const getMyProfileApi = () => call(() => api.get("/users/profile-data"));
+/** Follow / unfollow */
+export const toggleFollow = (userId) =>
+  request(
+    () => api.put(`/users/${userId}/follow`, {}),
+    (body) => ({ following: valueFrom(body, "boolean", "following"), followersCount: valueFrom(body, "number", "followersCount") })
+  );
 
-export const getUserProfileApi = (userId) => call(() => api.get(`/users/${userId}/profile`));
+export const getSuggestedUsers = (limit = 3) =>
+  request(() => api.get("/users/suggestions", { params: { limit } }), (body) => ({ users: listFrom(body, "suggestions", "users") }));
 
-export const getUserPostsApi = (userId, limit = 10, page = 1) =>
-  call(() => api.get(`/users/${userId}/posts`, { params: { limit, page } }));
-
-// Toggle follow/unfollow
-export const followUserApi = (userId) => call(() => api.put(`/users/${userId}/follow`, {}));
-
-export const fetchSuggestedUsersApi = (limit = 3) => call(() => api.get("/users/suggestions", { params: { limit } }));
-
-export function uploadProfilePhotoApi(file) {
+export function uploadProfilePhoto(file) {
   const formData = new FormData();
   formData.append("photo", file);
-  return call(() => api.put("/users/upload-photo", formData));
+  return request(
+    () => api.put("/users/upload-photo", formData),
+    (body) => ({ photo: itemFrom(body, "user")?.photo ?? valueFrom(body, "string", "photo") })
+  );
 }

@@ -1,30 +1,29 @@
+import { local } from "./storage";
 import { clearHomeCache } from "./feedCache";
+
+const TOKEN_KEY = "token";
 
 // Everything stored per logged-in user. Cleared on login/logout so the next
 // account on the same browser never sees the previous user's data.
 const USER_STORAGE_KEYS = [
-  "token",
+  TOKEN_KEY,
+  "comment_attached_images",
+  "problem_reports",
+  // Legacy keys from older versions, still cleared so they don't linger
   "user_custom_photo",
   "user_profile_photo_removed",
   "mySharedPosts",
   "bookmarkedPosts",
-  "myCreatedPosts", // legacy key from older versions
-  "comment_attached_images",
-  "problem_reports",
+  "myCreatedPosts",
   "read_notifications_ids",
   "all_notifications_marked_read",
 ];
 
-export function clearUserSession() {
-  USER_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
-  clearHomeCache();
-}
+export const getToken = () => local.getText(TOKEN_KEY);
 
-export function readJSON(key, defaultValue) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
+export const setToken = (token) => local.setText(TOKEN_KEY, token);
+
+export function clearUserSession() {
+  USER_STORAGE_KEYS.forEach(local.remove);
+  clearHomeCache();
 }

@@ -1,4 +1,4 @@
-import { DEFAULT_API_AVATAR } from "../../Context/contexts";
+import { DEFAULT_API_AVATAR } from "../../context/contexts";
 import { asButton } from "../../utils/a11y";
 
 export default function ProfileHeaderCard({
@@ -6,14 +6,14 @@ export default function ProfileHeaderCard({
   userProfile,
   isOwnProfile,
   isFollowing,
-  followLoading,
-  handleFollowToggle,
-  uploading,
+  isFollowLoading,
+  onFollowToggle,
+  isUploading,
   onChangePhoto,
-  userPostsCount = 0,
+  postsCount = 0,
 }) {
   const statCards = [
-    { label: "POSTS", value: userPostsCount, icon: "fa-regular fa-file-lines" },
+    { label: "POSTS", value: postsCount, icon: "fa-regular fa-file-lines" },
     { label: "FOLLOWERS", value: profile?.followersCount ?? profile?.followers?.length ?? 0, icon: "fa-solid fa-users" },
     { label: "FOLLOWING", value: profile?.followingCount ?? profile?.following?.length ?? 0, icon: "fa-regular fa-user" },
   ];
@@ -39,7 +39,7 @@ export default function ProfileHeaderCard({
                 {...(isOwnProfile ? asButton(onChangePhoto, "Change profile photo") : {})}
                 title={isOwnProfile ? "Change profile photo" : profile?.name}
               >
-                {uploading ? (
+                {isUploading ? (
                   <div className="w-full h-full flex items-center justify-center bg-surface-muted">
                     <i className="fa-solid fa-spinner fa-spin text-2xl text-primary-ink" />
                   </div>
@@ -51,7 +51,7 @@ export default function ProfileHeaderCard({
                     className="w-full h-full object-cover"
                   />
                 )}
-                {isOwnProfile && !uploading && (
+                {isOwnProfile && !isUploading && (
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white gap-1">
                     <i className="fa-solid fa-camera text-lg" />
                     <span className="text-xs font-bold">Change</span>
@@ -73,21 +73,21 @@ export default function ProfileHeaderCard({
             {/* Follow Button (Shown for other users) */}
             {!isOwnProfile && (
               <button
-                onClick={handleFollowToggle}
-                disabled={followLoading}
+                onClick={onFollowToggle}
+                disabled={isFollowLoading}
                 className={`font-extrabold px-6 sm:px-7 py-2.5 rounded-full shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm transition-all active:scale-95 cursor-pointer self-center md:self-end disabled:opacity-50 ${
                   isFollowing
                     ? "bg-primary-soft text-primary-ink border border-primary-line hover:bg-red-50 hover:text-red-600 hover:border-red-200"
                     : "bg-primary hover:bg-primary-hover text-white"
                 }`}
               >
-                {followLoading ? (
+                {isFollowLoading ? (
                   <i className="fa-solid fa-spinner fa-spin text-xs" />
                 ) : (
                   <i className={`fa-solid ${isFollowing ? "fa-user-check" : "fa-user-plus"} text-xs`} />
                 )}
                 <span>
-                  {followLoading ? "Processing..." : isFollowing ? "Following" : "Follow"}
+                  {isFollowLoading ? "Processing..." : isFollowing ? "Following" : "Follow"}
                 </span>
               </button>
             )}
@@ -109,7 +109,7 @@ export default function ProfileHeaderCard({
                 {...(isOwnProfile ? asButton(onChangePhoto, "Change profile photo") : {})}
                 title={isOwnProfile ? "Change profile photo" : profile?.name}
               >
-                {uploading ? (
+                {isUploading ? (
                   <div className="w-full h-full flex items-center justify-center bg-surface-muted">
                     <i className="fa-solid fa-spinner fa-spin text-2xl text-primary-ink" />
                   </div>
@@ -121,7 +121,7 @@ export default function ProfileHeaderCard({
                     className="w-full h-full object-cover"
                   />
                 )}
-                {isOwnProfile && !uploading && (
+                {isOwnProfile && !isUploading && (
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white gap-1">
                     <i className="fa-solid fa-camera text-lg" />
                     <span className="text-xs font-bold">Change</span>
@@ -143,21 +143,21 @@ export default function ProfileHeaderCard({
             {/* Follow Button (Shown for other users) */}
             {!isOwnProfile && (
               <button
-                onClick={handleFollowToggle}
-                disabled={followLoading}
+                onClick={onFollowToggle}
+                disabled={isFollowLoading}
                 className={`font-extrabold px-6 sm:px-7 py-2.5 rounded-full shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm transition-all active:scale-95 cursor-pointer self-center md:self-auto disabled:opacity-50 ${
                   isFollowing
                     ? "bg-primary-soft text-primary-ink border border-primary-line hover:bg-red-50 hover:text-red-600 hover:border-red-200"
                     : "bg-primary hover:bg-primary-hover text-white"
                 }`}
               >
-                {followLoading ? (
+                {isFollowLoading ? (
                   <i className="fa-solid fa-spinner fa-spin text-xs" />
                 ) : (
                   <i className={`fa-solid ${isFollowing ? "fa-user-check" : "fa-user-plus"} text-xs`} />
                 )}
                 <span>
-                  {followLoading ? "Processing..." : isFollowing ? "Following" : "Follow"}
+                  {isFollowLoading ? "Processing..." : isFollowing ? "Following" : "Follow"}
                 </span>
               </button>
             )}

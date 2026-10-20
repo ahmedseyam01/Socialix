@@ -1,27 +1,13 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "../../ui/Modal";
 import UserAvatar from "../../UserAvatar/UserAvatar";
-import { getPostLikes } from "../../../api/posts";
+import * as postsApi from "../../../api/posts";
+import useApiQuery from "../../../hooks/useApiQuery";
 import { idOf, profilePath } from "../postHelpers";
 
 /** "Who liked this" list. Mounted only while open, so it fetches fresh every time. */
 export default function LikesModal({ postId, likesCount, onClose }) {
-  const [likers, setLikers] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let ignore = false;
-    getPostLikes(postId, 1, 20).then((res) => {
-      if (ignore) return;
-      const list = res?.data?.likes || res?.likes || res?.data || res?.users;
-      setLikers(Array.isArray(list) ? list : []);
-      setIsLoading(false);
-    });
-    return () => {
-      ignore = true;
-    };
-  }, [postId]);
+  const { data: likers = [], isLoading, error } = useApiQuery(() => postsApi.getPostLikes(postId, 1, 20), (result) => result.users, [postId]);
 
   return (
     <Modal open onClose={onClose} size="sm" title={`${likesCount} ${likesCount === 1 ? "Like" : "Likes"}`}>
@@ -29,6 +15,10 @@ export default function LikesModal({ postId, likesCount, onClose }) {
         <div className="flex justify-center py-10" role="status" aria-label="Loading">
           <i className="fa-solid fa-spinner fa-spin text-primary-ink text-2xl" aria-hidden="true" />
         </div>
+      ) : error ? (
+        <p role="alert" className="text-center text-red-500 font-bold py-8">
+          {error}
+        </p>
       ) : likers.length === 0 ? (
         <p className="text-center text-ink-faint font-medium py-8">No likes yet</p>
       ) : (

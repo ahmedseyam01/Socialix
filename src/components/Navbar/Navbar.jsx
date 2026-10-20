@@ -11,9 +11,9 @@ import {
   Skeleton,
 } from "@heroui/react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { AuthContext, ThemeContext } from "../../Context/contexts";
+import { AuthContext, ThemeContext } from "../../context/contexts";
 import UserAvatar from "../UserAvatar/UserAvatar";
-import { fetchUnreadNotificationsCountApi } from "../../api/notifications";
+import * as notificationsApi from "../../api/notifications";
 
 export default function NavbarComponent() {
   const navigate = useNavigate();
@@ -28,16 +28,16 @@ export default function NavbarComponent() {
     let ignore = false;
     // The server is the source of truth for the unread badge
     const getCount = async () => {
-      const count = await fetchUnreadNotificationsCountApi();
+      const count = await notificationsApi.getUnreadCount();
       if (!ignore && count !== null) setUnreadCount(Math.max(0, count));
     };
     getCount();
 
-    window.addEventListener("notifications_read_updated", getCount);
+    window.addEventListener(notificationsApi.READ_STATE_EVENT, getCount);
     const interval = setInterval(getCount, 15000);
     return () => {
       ignore = true;
-      window.removeEventListener("notifications_read_updated", getCount);
+      window.removeEventListener(notificationsApi.READ_STATE_EVENT, getCount);
       clearInterval(interval);
     };
   }, [isLoggedIn]);

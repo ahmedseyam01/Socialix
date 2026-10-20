@@ -1,8 +1,7 @@
-import { useState, useEffect } from "react";
 import Button from "../ui/Button";
 import { Avatar, Skeleton } from "@heroui/react";
 import { useNavigate } from "react-router-dom";
-import { fetchSuggestedUsersApi, followUserApi } from "../../api/users";
+import useSuggestedUsers from "../../hooks/useSuggestedUsers";
 
 // ── Constants & Configuration ──
 const TRENDING_TOPICS_LIST = [
@@ -98,58 +97,8 @@ function SectionHeader({ title, count, icon }) {
 
 export default function RightSidebar() {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [suggestedUsersList, setSuggestedUsersList] = useState([]);
-  const [followingStatesMap, setFollowingStatesMap] = useState({});
-  const [isListLoading, setIsListLoading] = useState(true);
-
-  const loadSuggestedUsers = async () => {
-    const apiResponse = await fetchSuggestedUsersApi(SUGGESTIONS_LIMIT);
-    const fetchedSuggestions = apiResponse?.success ? apiResponse.data?.suggestions || [] : [];
-    setSuggestedUsersList(fetchedSuggestions.slice(0, SUGGESTIONS_LIMIT));
-    setIsListLoading(false);
-  };
-
-  useEffect(() => {
-    let ignore = false;
-    fetchSuggestedUsersApi(SUGGESTIONS_LIMIT).then((apiResponse) => {
-      if (ignore) return;
-      const fetchedSuggestions = apiResponse?.success ? apiResponse.data?.suggestions || [] : [];
-      setSuggestedUsersList(fetchedSuggestions.slice(0, SUGGESTIONS_LIMIT));
-      setIsListLoading(false);
-    });
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  const handleFollowUserAction = async (userId) => {
-    if (followingStatesMap[userId]?.loading) return;
-
-    setFollowingStatesMap((previousStates) => ({
-      ...previousStates,
-      [userId]: { loading: true }
-    }));
-
-    const apiResponse = await followUserApi(userId);
-
-    if (apiResponse?.success || apiResponse?.message === "success") {
-      setSuggestedUsersList((previousList) => previousList.filter((userItem) => userItem._id !== userId));
-      loadSuggestedUsers();
-    }
-
-    setFollowingStatesMap((previousStates) => ({
-      ...previousStates,
-      [userId]: { loading: false }
-    }));
-  };
-
-  const filteredUsersList = suggestedUsersList.filter((userItem) => {
-    const searchString = searchQuery.toLowerCase();
-    return (
-      userItem.name?.toLowerCase().includes(searchString) ||
-      userItem.username?.toLowerCase().includes(searchString)
-    );
+  const { users, visibleUsers, isLoading, search, setSearch, isFollowPending, follow } = useSuggestedUsers(SUGGESTIONS_LIMIT, {
+    refill: true,
   });
 
   return (
@@ -159,24 +108,25 @@ export default function RightSidebar() {
         <div className="bg-surface rounded-3xl shadow-sm border border-line p-6">
           <SectionHeader
             title="Suggested Friends"
-            count={!isListLoading ? suggestedUsersList.length : 0}
+            count={isLoading ? 0 : users.length}
           />
 
           {/* Search Box */}
           <div className="relative mb-6">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-search absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-faint" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
             <input
-              type="text"
+              type="search"
+              aria-label="Search suggested friends"
               placeholder="Search friends..."
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
               className="w-full bg-surface-muted border border-transparent rounded-2xl pl-10 pr-4 py-3 text-sm text-ink-soft font-medium placeholder:text-ink-faint outline-none focus:bg-surface focus:border-primary/20 focus:ring-4 focus:ring-primary/5 transition-all outline-none"
             />
           </div>
 
           {/* User Suggestions List */}
           <div className="flex flex-col gap-5">
-            {isListLoading && suggestedUsersList.length === 0 ? (
+            {isLoading ? (
               [1, 2, 3].map((skeletonIndex) => (
                 <div key={skeletonIndex} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -189,13 +139,13 @@ export default function RightSidebar() {
                   <Skeleton className="w-16 h-8 rounded-xl" />
                 </div>
               ))
-            ) : filteredUsersList.length > 0 ? (
-              filteredUsersList.map((userItem) => (
+            ) : visibleUsers.length > 0 ? (
+              visibleUsers.map((userItem) => (
                 <SuggestedUserItem
                   key={userItem._id}
                   user={userItem}
-                  isFollowLoading={followingStatesMap[userItem._id]?.loading}
-                  onFollowAction={handleFollowUserAction}
+                  isFollowLoading={isFollowPending(userItem._id)}
+                  onFollowAction={follow}
                 />
               ))
             ) : (

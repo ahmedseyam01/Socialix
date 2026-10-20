@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { likeCommentApi } from "../../../../api/comments";
+import * as commentsApi from "../../../../api/comments";
 import { isLikedBy } from "../../postHelpers";
 import { commentIdOf } from "../commentHelpers";
 
@@ -20,17 +20,12 @@ export default function useCommentLike(comment, postId, currentUserId) {
     const optimistic = { liked: !liked, likesCount: liked ? Math.max(0, likesCount - 1) : likesCount + 1 };
     setOverride(optimistic);
 
-    const res = await likeCommentApi(commentIdOf(comment), postId);
-    if (res?.success === false) {
-      setOverride(previous);
-    } else {
-      const serverCount = res?.data?.likesCount ?? res?.likesCount;
-      const serverLiked = res?.data?.liked ?? res?.liked;
-      setOverride({
-        liked: typeof serverLiked === "boolean" ? serverLiked : optimistic.liked,
-        likesCount: typeof serverCount === "number" ? serverCount : optimistic.likesCount,
-      });
-    }
+    const result = await commentsApi.toggleCommentLike(postId, commentIdOf(comment));
+    setOverride(
+      result.success
+        ? { liked: result.liked ?? optimistic.liked, likesCount: result.likesCount ?? optimistic.likesCount }
+        : previous
+    );
     setIsLiking(false);
   };
 

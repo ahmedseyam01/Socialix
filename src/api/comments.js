@@ -1,33 +1,34 @@
-import api, { toErrorResult } from "./client";
+import api, { request } from "./client";
+import { itemFrom, listFrom, valueFrom } from "./normalize";
 
 // The API rejects comment content longer than 300 characters
-const clean = (content) => (content || "").slice(0, 300);
+export const MAX_COMMENT_LENGTH = 300;
+const clean = (content) => (content || "").slice(0, MAX_COMMENT_LENGTH);
 
-async function call(request) {
-  try {
-    const { data } = await request();
-    return data;
-  } catch (err) {
-    return toErrorResult(err);
-  }
-}
+const commentsUrl = (postId) => `/posts/${postId}/comments`;
 
-export const createCommentApi = (postId, content) =>
-  call(() => api.post(`/posts/${postId}/comments`, { content: clean(content) }));
+export const createComment = (postId, content) =>
+  request(() => api.post(commentsUrl(postId), { content: clean(content) }), (body) => ({ comment: itemFrom(body, "comment") }));
 
-export const createReplyApi = (postId, commentId, content) =>
-  call(() => api.post(`/posts/${postId}/comments/${commentId}/replies`, { content: clean(content) }));
+export const createReply = (postId, commentId, content) =>
+  request(
+    () => api.post(`${commentsUrl(postId)}/${commentId}/replies`, { content: clean(content) }),
+    (body) => ({ reply: itemFrom(body, "reply", "comment") })
+  );
 
-export const getCommentRepliesApi = (postId, commentId, page = 1, limit = 10) =>
-  call(() => api.get(`/posts/${postId}/comments/${commentId}/replies`, { params: { page, limit } }));
+export const getReplies = (postId, commentId, page = 1, limit = 10) =>
+  request(
+    () => api.get(`${commentsUrl(postId)}/${commentId}/replies`, { params: { page, limit } }),
+    (body) => ({ replies: listFrom(body, "replies", "comments") })
+  );
 
-export const updateCommentApi = (postId, commentId, content) =>
-  call(() => api.put(`/posts/${postId}/comments/${commentId}`, { content: clean(content) }));
+export const updateComment = (postId, commentId, content) =>
+  request(() => api.put(`${commentsUrl(postId)}/${commentId}`, { content: clean(content) }));
 
-export const deleteCommentApi = (postId, commentId) =>
-  call(() => api.delete(`/posts/${postId}/comments/${commentId}`));
+export const deleteComment = (postId, commentId) => request(() => api.delete(`${commentsUrl(postId)}/${commentId}`));
 
-export function likeCommentApi(commentId, postId) {
-  if (!postId) return Promise.resolve({ message: "Missing post id" });
-  return call(() => api.put(`/posts/${postId}/comments/${commentId}/like`, {}));
-}
+export const toggleCommentLike = (postId, commentId) =>
+  request(
+    () => api.put(`${commentsUrl(postId)}/${commentId}/like`, {}),
+    (body) => ({ liked: valueFrom(body, "boolean", "liked"), likesCount: valueFrom(body, "number", "likesCount") })
+  );

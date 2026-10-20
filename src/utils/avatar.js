@@ -1,4 +1,4 @@
-import { DEFAULT_API_AVATAR } from "../Context/contexts";
+import { DEFAULT_API_AVATAR } from "../context/contexts";
 
 // The photo always comes from the server; this only decides whether "Remove Photo" makes sense
 export function hasCustomPhoto(photo) {

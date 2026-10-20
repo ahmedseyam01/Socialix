@@ -1,4 +1,6 @@
-export const idOf = (entity) => (typeof entity === "object" && entity !== null ? entity._id || entity.id : entity);
+import { idOf } from "../../api/normalize";
+
+export { idOf };
 
 export function isLikedBy(likes, userId) {
   if (!Array.isArray(likes) || !userId) return false;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { updateCommentApi } from "../../../api/comments";
+import * as commentsApi from "../../../api/comments";
 import { commentIdOf } from "./commentHelpers";
 
 /** Inline edit of a comment. Ctrl/⌘+Enter saves, Escape cancels. */
@@ -13,10 +13,10 @@ export default function CommentEditForm({ comment, postId, onSaved, onCancel }) 
     if (!content || isSaving) return;
     setIsSaving(true);
     setError("");
-    const res = await updateCommentApi(postId, commentIdOf(comment), content);
+    const result = await commentsApi.updateComment(postId, commentIdOf(comment), content);
     setIsSaving(false);
-    if (res?.success === false) {
-      setError(res.message || "Failed to update comment.");
+    if (!result.success) {
+      setError(result.message || "Failed to update comment.");
       return;
     }
     onSaved(content);

@@ -3,7 +3,7 @@ import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
 import UserAvatar from "../../UserAvatar/UserAvatar";
 import { useToast } from "../../ui/toastContext";
-import { updatePostApi } from "../../../api/posts";
+import * as postsApi from "../../../api/posts";
 
 /** Edit a post's text and image. Mounted only while open, so it starts from the current post. */
 export default function EditPostModal({ post, initialBody, onClose, onSaved }) {
@@ -22,16 +22,15 @@ export default function EditPostModal({ post, initialBody, onClose, onSaved }) {
   const handleSave = async () => {
     if (isSaving) return;
     setIsSaving(true);
-    const res = await updatePostApi(post._id, body, newImage?.file || null);
+    const result = await postsApi.updatePost(post._id, body, newImage?.file || null);
     setIsSaving(false);
 
-    if (res?.success === false) {
-      toast.error(res?.message || "Failed to update post.");
+    if (!result.success) {
+      toast.error(result.message || "Failed to update post.");
       return;
     }
-    const updated = res?.data?.post || res?.post || res?.data;
-    const newBody = updated?.body || body;
-    onSaved({ body: newBody, content: newBody, image: updated?.image || newImage?.previewUrl || post.image });
+    const newBody = result.post?.body ?? body;
+    onSaved({ body: newBody, content: newBody, image: result.post?.image || newImage?.previewUrl || post.image });
     toast.success("Post updated successfully!");
     onClose();
   };

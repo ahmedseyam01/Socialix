@@ -2,7 +2,7 @@ import { useState } from "react";
 import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
 import { useToast } from "../../ui/toastContext";
-import { deleteCommentApi } from "../../../api/comments";
+import * as commentsApi from "../../../api/comments";
 import CommentItem from "./CommentItem";
 import { commentIdOf } from "./commentHelpers";
 
@@ -24,11 +24,11 @@ export default function CommentList({ comments, postId, onCommentsChange, depth 
   const confirmDelete = async () => {
     const commentId = pendingDeleteId;
     setIsDeleting(true);
-    const res = await deleteCommentApi(postId, commentId);
+    const result = await commentsApi.deleteComment(postId, commentId);
     setIsDeleting(false);
     setPendingDeleteId(null);
-    if (res?.success === false) {
-      toast.error(res.message || "Could not delete the comment.");
+    if (!result.success) {
+      toast.error(result.message || "Could not delete the comment.");
       return;
     }
     onCommentsChange(comments.filter((c) => commentIdOf(c) !== commentId));

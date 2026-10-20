@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { AuthContext } from "../../../Context/contexts";
+import { AuthContext } from "../../../context/contexts";
 import UserAvatar from "../../UserAvatar/UserAvatar";
 import PostMenu from "../PostMenu";
 import CommentBubble from "./CommentBubble";

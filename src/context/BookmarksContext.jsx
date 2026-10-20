@@ -1,8 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { AuthContext, BookmarksContext } from "./contexts";
-import { bookmarkPostApi, getBookmarksApi, extractBookmarkedPosts } from "../api/posts";
-
-const idOf = (post) => post?._id || post?.id;
+import * as postsApi from "../api/posts";
+import { idOf } from "../api/normalize";
 
 /** Server-backed bookmark state, loaded once per login and shared by every PostCard. */
 export default function BookmarksContextProvider({ children }) {
@@ -12,9 +11,9 @@ export default function BookmarksContextProvider({ children }) {
   useEffect(() => {
     if (!isLoggedIn) return;
     let ignore = false;
-    getBookmarksApi().then((response) => {
-      if (ignore || response?.success === false) return;
-      setBookmarkedIds(new Set(extractBookmarkedPosts(response).map(idOf).filter(Boolean)));
+    postsApi.getBookmarks().then((result) => {
+      if (ignore || !result.success) return;
+      setBookmarkedIds(new Set(result.posts.map(idOf)));
     });
     return () => {
       ignore = true;
@@ -36,14 +35,13 @@ export default function BookmarksContextProvider({ children }) {
       });
 
     apply(!wasBookmarked); // optimistic
-    const response = await bookmarkPostApi(postId);
-    if (response?.success === false) {
+    const result = await postsApi.toggleBookmark(postId);
+    if (!result.success) {
       apply(wasBookmarked);
-      return { ok: false, bookmarked: wasBookmarked, message: response.message };
+      return { ok: false, bookmarked: wasBookmarked, message: result.message };
     }
     // Trust the server's answer when it tells us the new state
-    const serverState = response?.data?.bookmarked ?? response?.bookmarked;
-    const bookmarked = typeof serverState === "boolean" ? serverState : !wasBookmarked;
+    const bookmarked = result.bookmarked ?? !wasBookmarked;
     apply(bookmarked);
     return { ok: true, bookmarked };
   }, [bookmarkedIds]);

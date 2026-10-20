@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
-import { AuthContext, BookmarksContext } from "../../Context/contexts";
+import { AuthContext, BookmarksContext } from "../../context/contexts";
 import { useToast } from "../ui/toastContext";
 import CommentInput from "./comments/CommentInput";
 import CommentList from "./comments/CommentList";
@@ -82,6 +82,11 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
       : [{ label: "Copy Link", icon: "fa-regular fa-copy text-ink-muted", onSelect: handleCopyLink }]),
   ];
 
+  const handleCommentsChange = (list) => {
+    setComments(list);
+    onUpdate?.({ comments: list, commentsCount: list.length });
+  };
+
   const handleShared = (newPost) => {
     onUpdate?.({ sharesCount: sharesCount + 1, ...(newPost ? { newSharedPost: newPost } : {}) });
   };
@@ -133,20 +138,8 @@ export default function PostCard({ post, isSingleView = false, onUpdate }) {
 
           {commentsOpen && (
             <>
-              <CommentInput
-                currentUser={currentUser}
-                setComments={setComments}
-                postId={post._id}
-                onCommentAdded={(list) => onUpdate?.({ comments: list, commentsCount: list.length })}
-              />
-              <CommentList
-                comments={comments}
-                postId={post._id}
-                onCommentsChange={(list) => {
-                  setComments(list);
-                  onUpdate?.({ comments: list, commentsCount: list.length });
-                }}
-              />
+              <CommentInput currentUser={currentUser} postId={post._id} onCommentsChange={handleCommentsChange} />
+              <CommentList comments={comments} postId={post._id} onCommentsChange={handleCommentsChange} />
             </>
           )}
         </div>

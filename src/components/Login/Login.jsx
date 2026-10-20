@@ -3,8 +3,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as zod from "zod";
 import { Link, useNavigate } from "react-router-dom";
-import { sendLoginData } from "../../api/users";
-import { AuthContext } from "../../Context/contexts";
+import * as usersApi from "../../api/users";
+import { AuthContext } from "../../context/contexts";
 import { toSafeErrorMessage } from "../../utils/apiErrors";
 import { useToast } from "../ui/toastContext";
 import Button from "../ui/Button";
@@ -37,20 +37,17 @@ export default function Login() {
 
   async function signIn(values) {
     setIsLoading(true);
-    const response = await sendLoginData(values);
+    const result = await usersApi.signIn(values);
     setIsLoading(false);
 
-    const token =
-      response?.token || response?.data?.token || response?.user?.token || (typeof response?.data === "string" ? response.data : null);
-
-    if (token) {
+    if (result.success && result.token) {
       toast.success("Logged in successfully!");
-      login(token);
+      login(result.token);
       navigate("/");
       return;
     }
     // Generic on purpose: don't reveal which field was wrong, never echo the input
-    toast.error(toSafeErrorMessage(response, { fallback: "Incorrect username or password.", showServerMessage: false }));
+    toast.error(toSafeErrorMessage(result, { fallback: "Incorrect username or password.", showServerMessage: false }));
   }
 
   return (

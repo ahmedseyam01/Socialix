@@ -20,7 +20,7 @@ export default function Layout() {
         <main className="flex-1 pt-2 sm:pt-4 pb-10 px-0 sm:px-4">
           <div className={`max-w-[1400px] mx-auto gap-6 items-start ${
             (isSuggestionsPageRoute || isProfilePage)
-              ? "block" 
+              ? "block"
               : "grid grid-cols-1 lg:grid-cols-[280px_1fr_320px]"
           }`}>
 

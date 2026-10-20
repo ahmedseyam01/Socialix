@@ -1,7 +1,6 @@
 import { useState } from "react";
-import EmojiPicker from "emoji-picker-react";
-import { createReplyApi } from "../../../api/comments";
-import { closeOnEscape } from "../../../utils/a11y";
+import EmojiPickerDialog from "../../ui/EmojiPickerDialog";
+import * as commentsApi from "../../../api/comments";
 
 /** Reply box under a comment. Calls onSent(reply) — reply may be null if the API didn't return it. */
 export default function ReplyForm({ postId, commentId, onSent, onCancel }) {
@@ -17,14 +16,14 @@ export default function ReplyForm({ postId, commentId, onSent, onCancel }) {
     if (!canSend) return;
     setIsSending(true);
     setError("");
-    const res = await createReplyApi(postId, commentId, text);
+    const result = await commentsApi.createReply(postId, commentId, text);
     setIsSending(false);
-    if (res?.success === false) {
-      setError(res.message || "Failed to send.");
+    if (!result.success) {
+      setError(result.message || "Failed to send.");
       return;
     }
     setText("");
-    onSent(res?.reply || res?.data?.reply || null);
+    onSent(result.reply);
   };
 
   return (
@@ -76,26 +75,7 @@ export default function ReplyForm({ postId, commentId, onSent, onCancel }) {
         </div>
       </div>
 
-      {showEmoji && (
-        <div
-          role="dialog"
-          aria-label="Emoji picker"
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/10 backdrop-blur-sm"
-          onClick={() => setShowEmoji(false)}
-          onKeyDown={closeOnEscape(() => setShowEmoji(false))}
-        >
-          <div className="bg-surface p-2 rounded-2xl shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <EmojiPicker
-              width={350}
-              height={400}
-              onEmojiClick={(emojiData) => {
-                setText((current) => current + emojiData.emoji);
-                setShowEmoji(false);
-              }}
-            />
-          </div>
-        </div>
-      )}
+      <EmojiPickerDialog open={showEmoji} onClose={() => setShowEmoji(false)} onPick={(emoji) => setText((current) => current + emoji)} />
     </form>
   );
 }

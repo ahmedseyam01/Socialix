@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as zod from "zod";
-import { readJSON } from "../../utils/session";
+import { local } from "../../utils/storage";
+import { useToast } from "../ui/toastContext";
 import PageHeader from "../ui/PageHeader";
 import Button from "../ui/Button";
 
@@ -26,7 +27,8 @@ const schema = zod.object({
 const categoryLabel = (value) => CATEGORIES.find((c) => c.value === value)?.label || value;
 
 export default function ReportProblem() {
-  const [reports, setReports] = useState(() => readJSON(STORAGE_KEY, []));
+  const toast = useToast();
+  const [reports, setReports] = useState(() => local.get(STORAGE_KEY, []));
   const [submitted, setSubmitted] = useState(false);
 
   const {
@@ -46,10 +48,9 @@ export default function ReportProblem() {
       createdAt: new Date().toISOString(),
     };
     const updated = [report, ...reports];
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch (err) {
-      console.warn("Could not save report:", err);
+    if (!local.set(STORAGE_KEY, updated)) {
+      toast.error("Couldn't save the report in this browser.");
+      return;
     }
     setReports(updated);
     setSubmitted(true);

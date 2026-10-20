@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getToken } from "../utils/session";
 
 export const API_BASE_URL = "https://route-posts.routemisr.com";
 
@@ -6,7 +7,7 @@ const api = axios.create({ baseURL: API_BASE_URL, timeout: 15000 });
 
 // Attach the auth token to every request
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = getToken();
   if (token) config.headers.token = token;
   return config;
 });
@@ -21,11 +22,26 @@ export function toErrorResult(err) {
 }
 
 export function isUnauthorized(err) {
-  return err.response?.status === 401;
+  return err?.response?.status === 401;
 }
 
-function isRouteNotFound(err) {
-  return err.response?.status === 404 && /route not found/i.test(err.response?.data?.message || "");
+const isRouteNotFound = (result) => result.status === 404 && /route not found/i.test(result.message || "");
+
+/**
+ * Send a request and always resolve to one predictable shape:
+ *   success → { success: true, message, ...pick(body) }
+ *   failure → { success: false, status, message }
+ * `pick` turns the raw body into the fields the app uses (see normalize.js),
+ * so components never have to guess where the data is.
+ */
+export async function request(send, pick) {
+  try {
+    const { data: body } = await send();
+    if (body?.success === false) return { ...body, success: false };
+    return { success: true, message: body?.message, ...(pick ? pick(body ?? {}) : {}) };
+  } catch (err) {
+    return toErrorResult(err);
+  }
 }
 
 /**
@@ -33,18 +49,13 @@ function isRouteNotFound(err) {
  * route doesn't exist. Any other failure is returned immediately, so a
  * non-idempotent call (like/toggle) is never sent twice.
  */
-export async function requestFirstExistingRoute(requests) {
-  let lastErr;
-  for (const send of requests) {
-    try {
-      const { data } = await send();
-      return data;
-    } catch (err) {
-      lastErr = err;
-      if (!isRouteNotFound(err)) break;
-    }
+export async function requestFirstExistingRoute(sends, pick) {
+  let result;
+  for (const send of sends) {
+    result = await request(send, pick);
+    if (!isRouteNotFound(result)) break;
   }
-  return toErrorResult(lastErr);
+  return result;
 }
 
 export default api;

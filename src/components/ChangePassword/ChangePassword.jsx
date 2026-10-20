@@ -3,12 +3,13 @@ import Button from "../ui/Button";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as zod from "zod";
-import { sendChangePasswordData } from "../../api/users";
+import * as usersApi from "../../api/users";
+import { setToken } from "../../utils/session";
 import { toSafeErrorMessage } from "../../utils/apiErrors";
 import { useToast } from "../ui/toastContext";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { AuthContext } from "../../Context/contexts";
+import { AuthContext } from "../../context/contexts";
 
 const schema = zod
   .object({
@@ -62,26 +63,23 @@ export default function ChangePassword() {
   async function submitPasswordChange(values) {
     setIsLoading(true);
 
-    const response = await sendChangePasswordData(values);
+    const result = await usersApi.changePassword(values);
     setIsLoading(false);
 
-    const newToken = response?.token || response?.data?.token;
-    if (newToken) {
+    if (result.success && result.token) {
       // The old token is invalidated by the server; keep the session alive with the new one
-      localStorage.setItem("token", newToken);
+      setToken(result.token);
       toast.success("Password changed successfully!");
       reset();
-      setTimeout(() => {
-        navigate("/");
-      }, 2000);
-    } else if (response?.success || response?.message === "success") {
+      setTimeout(() => navigate("/"), 2000);
+    } else if (result.success) {
       toast.success("Password changed successfully! Please login again.");
       reset();
       // logout() updates auth state, so the route guard sends the user to /login
       setTimeout(logout, 2000);
     } else {
       toast.error(
-        toSafeErrorMessage(response, {
+        toSafeErrorMessage(result, {
           fallback: "Couldn't change the password. Check your current password and try again.",
           secrets: [values.password, values.newPassword, values.rePassword],
         })

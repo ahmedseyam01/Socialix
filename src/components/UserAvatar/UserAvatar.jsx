@@ -1,6 +1,6 @@
 import { Avatar, Skeleton } from "@heroui/react";
 import { useContext, useState } from "react";
-import { AuthContext, DEFAULT_API_AVATAR } from "../../Context/contexts";
+import { AuthContext, DEFAULT_API_AVATAR } from "../../context/contexts";
 
 /**
  * UserAvatar - Reusable avatar component with automatic image error fallback.

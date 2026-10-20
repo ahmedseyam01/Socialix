@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "react-router-dom";
-import { sendRegisterData } from "../../api/users";
+import * as usersApi from "../../api/users";
 import { toSafeErrorMessage } from "../../utils/apiErrors";
 import { useToast } from "../ui/toastContext";
 import Button from "../ui/Button";
@@ -33,16 +33,16 @@ export default function Register() {
 
   async function signUp(values) {
     setIsLoading(true);
-    const response = await sendRegisterData(values);
+    const result = await usersApi.signUp(values);
     setIsLoading(false);
 
-    if (response?.success || response?.message === "success") {
+    if (result.success) {
       toast.success("Account created successfully!");
       navigate("/login");
       return;
     }
     toast.error(
-      toSafeErrorMessage(response, {
+      toSafeErrorMessage(result, {
         fallback: "Registration failed. Please check your details and try again.",
         secrets: [values.password, values.rePassword],
       })

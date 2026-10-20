@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { togglePostLike } from "../../../api/posts";
+import * as postsApi from "../../../api/posts";
 import { isLikedBy } from "../postHelpers";
 
 /** Like state for one post: optimistic toggle, reconciled with the server's answer. */
@@ -35,15 +35,15 @@ export default function usePostLike(post, currentUserId, onUpdate) {
     const optimistic = { liked: !liked, likesCount: liked ? Math.max(0, likesCount - 1) : likesCount + 1 };
     apply(optimistic);
 
-    const res = await togglePostLike(post._id);
-    if (res?.success === false) {
+    const result = await postsApi.togglePostLike(post._id);
+    if (!result.success) {
       apply(previous);
     } else {
-      const serverLiked =
-        res?.data?.liked ?? res?.liked ?? (Array.isArray(res?.post?.likes) ? isLikedBy(res.post.likes, currentUserId) : optimistic.liked);
-      const serverCount =
-        res?.data?.likesCount ?? res?.likesCount ?? (Array.isArray(res?.post?.likes) ? res.post.likes.length : undefined);
-      apply({ liked: serverLiked, likesCount: typeof serverCount === "number" ? serverCount : optimistic.likesCount });
+      // Trust the server's answer when it sends one
+      apply({
+        liked: result.liked ?? (result.likes ? isLikedBy(result.likes, currentUserId) : optimistic.liked),
+        likesCount: result.likesCount ?? optimistic.likesCount,
+      });
     }
     setIsLiking(false);
   };

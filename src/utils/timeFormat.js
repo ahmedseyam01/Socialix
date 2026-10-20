@@ -1,27 +1,24 @@
-export function formatTimeAgo(dateString) {
-  if (!dateString) return "Just now";
+const UNITS = [
+  ["y", 365 * 24 * 3600],
+  ["mo", 30 * 24 * 3600],
+  ["w", 7 * 24 * 3600],
+  ["d", 24 * 3600],
+  ["h", 3600],
+  ["m", 60],
+];
 
-  const date = new Date(dateString);
-  const now = new Date();
-  const seconds = Math.floor((now - date) / 1000);
+/**
+ * Short relative time: "Just now", "5m", "3h", "2w"...
+ * With `{ suffix: true }`: "5m ago". `now` is only passed by tests.
+ */
+export function formatTimeAgo(dateString, { suffix = false, now = Date.now() } = {}) {
+  const time = new Date(dateString).getTime();
+  if (!dateString || Number.isNaN(time)) return "Just now";
 
-  if (seconds < 60) return "Just now";
+  const seconds = Math.floor((now - time) / 1000);
+  const unit = UNITS.find(([, size]) => seconds >= size);
+  if (!unit) return "Just now";
 
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-
-  const weeks = Math.floor(days / 7);
-  if (weeks < 4) return `${weeks}w`;
-
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo`;
-
-  const years = Math.floor(days / 365);
-  return `${years}y`;
+  const [label, size] = unit;
+  return `${Math.floor(seconds / size)}${label}${suffix ? " ago" : ""}`;
 }

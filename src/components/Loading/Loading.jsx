@@ -1,4 +1,3 @@
-import React from "react";
 import { Card, CardHeader, CardBody, Skeleton, Divider } from "@heroui/react";
 
 export default function Loading() {
@@ -9,7 +8,7 @@ export default function Loading() {
     <>
       {/* ── Post Feed Skeletons ── */}
       {skeletonList.map((item) => (
-        <Card key={item} className="w-full bg-white shadow-md border border-gray-100 rounded-[20px] overflow-hidden">
+        <Card key={item} className="w-full bg-surface shadow-md border border-line rounded-card overflow-hidden">
           {/* ── Header Skeleton ── */}
           <CardHeader className="flex justify-between items-center p-5 pb-3">
             <div className="flex gap-3.5 items-center w-full">
@@ -29,9 +28,9 @@ export default function Loading() {
               <Skeleton className="h-4 w-4/6 rounded-lg" />
             </div>
 
-            <Skeleton className="rounded-[20px] w-full aspect-video mb-5" />
+            <Skeleton className="rounded-card w-full aspect-video mb-5" />
 
-            <Divider className="my-2 bg-gray-50" />
+            <Divider className="my-2 bg-surface-muted" />
 
             {/* ── Stats Skeleton ── */}
             <div className="flex justify-between items-center py-4 px-1">
@@ -42,7 +41,7 @@ export default function Loading() {
               <Skeleton className="h-4 w-24 rounded-lg" />
             </div>
 
-            <Divider className="my-2 bg-gray-50" />
+            <Divider className="my-2 bg-surface-muted" />
 
             {/* ── Actions Skeleton ── */}
             <div className="flex justify-between items-center py-2 gap-2">

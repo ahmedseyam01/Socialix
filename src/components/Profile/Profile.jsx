@@ -1,13 +1,18 @@
 import { useState, useEffect, useContext, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { AuthContext, DEFAULT_API_AVATAR } from "../../Context/AuthContext";
+import Button from "../ui/Button";
+import { asButton } from "../../utils/a11y";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { hasCustomPhoto, getDefaultAvatarFile } from "../../utils/avatar";
+import { applyPostUpdate } from "../../utils/postList";
+import { useToast } from "../ui/toastContext";
+import { AuthContext, DEFAULT_API_AVATAR } from "../../Context/contexts";
 import {
   getMyProfileApi,
   getUserProfileApi,
   getUserPostsApi,
   uploadProfilePhotoApi,
   followUserApi,
-} from "./ProfileApi.jsx";
+} from "../../api/users";
 import PostCard from "../PostCard/PostCard.jsx";
 import Loading from "../Loading/Loading.jsx";
 import { motion, AnimatePresence } from "framer-motion";
@@ -15,10 +20,18 @@ import ProfileHeaderCard from "./ProfileHeaderCard";
 import ProfileInfo from "./ProfileInfo";
 import ProfileSecurity from "./ProfileSecurity";
 
+// Remount per user so switching between profiles starts from a clean loading state
 export default function Profile() {
   const { userId } = useParams();
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") === "settings" ? "settings" : "profile";
+  return <ProfilePage key={`${userId || "me"}:${initialTab}`} userId={userId} initialTab={initialTab} />;
+}
+
+function ProfilePage({ userId, initialTab }) {
   const navigate = useNavigate();
   const { userProfile, setUserProfile } = useContext(AuthContext);
+  const toast = useToast();
 
   const isOwnProfile = !userId || userId === userProfile?.id || userId === userProfile?._id;
 
@@ -26,20 +39,28 @@ export default function Profile() {
   const [userPosts, setUserPosts] = useState([]);
   const [postsLoading, setPostsLoading] = useState(true);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [uploadMsg, setUploadMsg] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   const fileInputRef = useRef(null);
+  const openPhotoPicker = () => {
+    if (!uploading) fileInputRef.current?.click();
+  };
 
   useEffect(() => {
-    setLoading(true);
-    setPostsLoading(true);
+    let ignore = false;
 
     if (userId && !isOwnProfile) {
       getUserProfileApi(userId).then((profileResponse) => {
+        if (ignore) return;
+        if (profileResponse?.success === false || profileResponse?.error) {
+          setLoadError(profileResponse?.message || profileResponse?.error || "Couldn't load this profile.");
+          setLoading(false);
+          return;
+        }
         const fetchedUserData = profileResponse?.user || profileResponse?.data?.user || profileResponse?.data || profileResponse;
         const isUserFollowing = profileResponse?.data?.isFollowing ?? profileResponse?.isFollowing ?? false;
         setIsFollowing(isUserFollowing);
@@ -51,16 +72,22 @@ export default function Profile() {
       });
 
       getUserPostsApi(userId).then((postsResponse) => {
+        if (ignore) return;
         const postsList = postsResponse?.posts || postsResponse?.data?.posts || postsResponse?.data || [];
         setUserPosts(Array.isArray(postsList) ? postsList : []);
         setPostsLoading(false);
       });
     } else {
       getMyProfileApi().then((myProfileResponse) => {
+        if (ignore) return;
+        if (myProfileResponse?.success === false || myProfileResponse?.error) {
+          setLoadError(myProfileResponse?.message || myProfileResponse?.error || "Couldn't load your profile.");
+          setLoading(false);
+          return;
+        }
         const fetchedUserData = myProfileResponse?.data?.user || myProfileResponse?.user || myProfileResponse;
         const currentUserId = fetchedUserData?._id || fetchedUserData?.id || userProfile?.id || userProfile?._id;
-        const savedCustomPhoto = localStorage.getItem("user_custom_photo");
-        const finalPhoto = savedCustomPhoto || fetchedUserData?.photo || DEFAULT_API_AVATAR;
+        const finalPhoto = fetchedUserData?.photo || DEFAULT_API_AVATAR;
 
         setProfile({
           ...fetchedUserData,
@@ -75,16 +102,9 @@ export default function Profile() {
 
         if (currentUserId) {
           getUserPostsApi(currentUserId).then((postsResponse) => {
+            if (ignore) return;
             const postsList = postsResponse?.posts || postsResponse?.data?.posts || postsResponse?.data || [];
-            let localSharedPosts = [];
-            try {
-              localSharedPosts = JSON.parse(localStorage.getItem("mySharedPosts") || "[]");
-            } catch (error) {}
-            const sharedPostIdsSet = new Set(localSharedPosts.map((postItem) => postItem._id));
-            const apiPostsArray = Array.isArray(postsList) ? postsList : [];
-            const filteredApiPosts = apiPostsArray.filter((postItem) => !sharedPostIdsSet.has(postItem._id));
-            const combinedPosts = isOwnProfile ? [...localSharedPosts, ...filteredApiPosts] : apiPostsArray;
-            setUserPosts(combinedPosts);
+            setUserPosts(Array.isArray(postsList) ? postsList : []);
             setPostsLoading(false);
           });
         } else {
@@ -92,7 +112,12 @@ export default function Profile() {
         }
       });
     }
-  }, [userId, isOwnProfile]);
+    return () => {
+      ignore = true;
+    };
+    // The page remounts per userId (see Profile above), so this only needs to run once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleFollowToggle = async () => {
     if (!profile || !profile._id || followLoading) return;
@@ -115,17 +140,9 @@ export default function Profile() {
   };
 
   const handlePostUpdate = (postId, updatedData) => {
-    setUserPosts((previousPosts) => {
-      let currentList = previousPosts;
-      if (updatedData?.newSharedPost) {
-        currentList = [updatedData.newSharedPost, ...currentList];
-      }
-      if (updatedData?.isDeleted) {
-        return currentList.filter((postItem) => postItem._id !== postId);
-      }
-      return currentList.map((postItem) => (postItem._id === postId ? { ...postItem, ...updatedData } : postItem));
-    });
+    setUserPosts((previousPosts) => applyPostUpdate(previousPosts, postId, updatedData));
   };
+
 
   const handleFileChange = async (event) => {
     if (!isOwnProfile) return;
@@ -133,45 +150,65 @@ export default function Profile() {
     if (!selectedFile) return;
 
     setUploading(true);
-    setUploadMsg(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
 
-    const fileReader = new FileReader();
-    fileReader.onload = async (readerEvent) => {
-      const localDataUrl = readerEvent.target.result;
-      try {
-        localStorage.setItem("user_custom_photo", localDataUrl);
-        localStorage.removeItem("user_profile_photo_removed");
-      } catch (storageError) {}
+    const previousPhoto = profile?.photo;
+    const previewUrl = URL.createObjectURL(selectedFile);
+    const applyPhoto = (photo) => {
+      setProfile((previousProfile) => ({ ...previousProfile, photo }));
+      setUserProfile((previousProfile) => ({ ...previousProfile, photo }));
+    };
+    applyPhoto(previewUrl);
 
-      setProfile((previousProfile) => ({ ...previousProfile, photo: localDataUrl }));
-      if (setUserProfile) setUserProfile((previousProfile) => ({ ...previousProfile, photo: localDataUrl }));
+    const uploadResponse = await uploadProfilePhotoApi(selectedFile);
+    const serverPhotoUrl = uploadResponse?.user?.photo || uploadResponse?.data?.user?.photo || uploadResponse?.data?.photo;
+    const isSuccess =
+      uploadResponse?.success === true ||
+      uploadResponse?.message?.toLowerCase()?.includes("success") ||
+      Boolean(serverPhotoUrl);
 
-      const uploadResponse = await uploadProfilePhotoApi(selectedFile);
-      const isSuccess =
-        uploadResponse?.message?.toLowerCase()?.includes("success") ||
-        uploadResponse?.status === "success" ||
-        uploadResponse?.user ||
-        uploadResponse?.data?.user;
-
-      if (isSuccess) {
-        const serverPhotoUrl = uploadResponse?.user?.photo || uploadResponse?.data?.user?.photo;
-        if (serverPhotoUrl && !serverPhotoUrl.includes("undefined")) {
-          localStorage.setItem("user_custom_photo", serverPhotoUrl);
-          setProfile((previousProfile) => ({ ...previousProfile, photo: serverPhotoUrl }));
-          if (setUserProfile) setUserProfile((previousProfile) => ({ ...previousProfile, photo: serverPhotoUrl }));
-        }
-        setUploadMsg({ type: "success", text: "Profile photo updated!" });
-      } else {
-        setUploadMsg({ type: "success", text: "Profile photo updated!" });
+    if (isSuccess) {
+      if (serverPhotoUrl) {
+        applyPhoto(serverPhotoUrl);
+        URL.revokeObjectURL(previewUrl);
       }
-      setUploading(false);
+      toast.success("Profile photo updated!");
+    } else {
+      applyPhoto(previousPhoto);
+      URL.revokeObjectURL(previewUrl);
+      toast.error(uploadResponse?.message || "Photo upload failed. Please try again.");
+    }
+    setUploading(false);
+  };
+
+  const handleRemovePhoto = async () => {
+    if (!isOwnProfile || uploading) return;
+    setUploading(true);
+
+    const previousPhoto = profile?.photo;
+    const applyPhoto = (photo) => {
+      setProfile((previousProfile) => ({ ...previousProfile, photo }));
+      setUserProfile((previousProfile) => ({ ...previousProfile, photo }));
     };
 
-    fileReader.readAsDataURL(selectedFile);
+    let uploadResponse;
+    try {
+      uploadResponse = await uploadProfilePhotoApi(await getDefaultAvatarFile());
+    } catch (err) {
+      uploadResponse = { success: false, message: err.message };
+    }
 
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    setTimeout(() => setUploadMsg(null), 3000);
+    if (uploadResponse?.success === false) {
+      applyPhoto(previousPhoto);
+      toast.error(uploadResponse.message || "Couldn't remove the photo. Please try again.");
+    } else {
+      applyPhoto(DEFAULT_API_AVATAR);
+      toast.success("Profile photo removed.");
+    }
+    setUploading(false);
   };
+
+  const canRemovePhoto = isOwnProfile && hasCustomPhoto(userProfile?.photo || profile?.photo);
 
   return (
     <>
@@ -187,51 +224,47 @@ export default function Profile() {
       )}
 
       {/* Upload toast notification */}
-      {uploadMsg && (
-        <div className="fixed top-5 right-5 z-[999] animate-in fade-in slide-in-from-top-2">
-          <div className={`flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border text-sm font-bold ${
-            uploadMsg.type === "success"
-              ? "bg-emerald-50 dark:bg-[#052317] text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-[#07422b]"
-              : "bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800"
-          }`}>
-            <i className={`fa-solid ${uploadMsg.type === "success" ? "fa-circle-check" : "fa-circle-exclamation"} text-base`} />
-            <span>{uploadMsg.text}</span>
-          </div>
-        </div>
-      )}
 
-      {loading ? (
-        <div className="w-full min-h-screen bg-[#f1f5f9] animate-pulse max-w-5xl mx-auto pt-6 px-4">
-          <div className="bg-white h-[280px] w-full rounded-3xl mb-6" />
-          <div className="bg-white h-[350px] w-full rounded-3xl" />
+      {loadError ? (
+        <div className="max-w-5xl mx-auto pt-16 px-4 flex flex-col items-center gap-4 text-center">
+          <i className="fa-solid fa-user-slash text-4xl text-ink-faint" aria-hidden="true" />
+          <p className="font-bold text-red-500">{loadError}</p>
+          <Button icon="fa-solid fa-arrow-left" onClick={() => navigate(-1)}>
+            Go back
+          </Button>
+        </div>
+      ) : loading ? (
+        <div className="w-full min-h-screen bg-page animate-pulse max-w-5xl mx-auto pt-6 px-4">
+          <div className="bg-surface h-[280px] w-full rounded-3xl mb-6" />
+          <div className="bg-surface h-[350px] w-full rounded-3xl" />
         </div>
       ) : (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-[#f1f5f9] dark:bg-[#050511] w-full overflow-x-hidden font-sans py-4 transition-colors">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-screen bg-page w-full overflow-x-hidden font-sans py-4 transition-colors">
           <div className="max-w-5xl mx-auto px-0.5 sm:px-4">
             {/* ── BREADCRUMB & TABS HEADER ── */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 text-sm font-bold text-ink-muted">
                 <button
                   onClick={() => navigate(-1)}
-                  className="hover:text-[#016630] dark:hover:text-emerald-400 flex items-center gap-1.5 transition-colors cursor-pointer bg-transparent border-none p-0 text-slate-500 dark:text-slate-400"
+                  className="hover:text-primary-ink flex items-center gap-1.5 transition-colors cursor-pointer bg-transparent border-none p-0 text-ink-muted"
                 >
                   <i className="fa-solid fa-chevron-left text-xs" /> Back
                 </button>
-                <span className="text-slate-300 dark:text-slate-600">/</span>
-                <span className="text-[#016630] dark:text-emerald-400 font-extrabold flex items-center gap-1.5">
+                <span className="text-slate-300">/</span>
+                <span className="text-primary-ink font-extrabold flex items-center gap-1.5">
                   <i className="fa-regular fa-user" /> {profile?.name}
                 </span>
               </div>
 
               {/* TABS (Only for Own Profile) */}
               {isOwnProfile && (
-                <div className="bg-white dark:bg-[#0c1021] p-1.5 rounded-2xl border border-gray-100 dark:border-[#161b36] shadow-sm flex gap-1 self-start sm:self-auto">
+                <div className="bg-surface p-1.5 rounded-2xl border border-line shadow-sm flex gap-1 self-start sm:self-auto">
                   <button
                     onClick={() => setActiveTab("profile")}
                     className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs transition-all cursor-pointer ${
                       activeTab === "profile"
-                        ? "bg-[#016630] text-white shadow-md shadow-[#016630]/20"
-                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                        ? "bg-primary text-white shadow-md shadow-primary/20"
+                        : "text-ink-muted hover:text-ink "
                     }`}
                   >
                     <i className="fa-regular fa-user text-xs" />
@@ -241,8 +274,8 @@ export default function Profile() {
                     onClick={() => setActiveTab("settings")}
                     className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-xs transition-all cursor-pointer ${
                       activeTab === "settings"
-                        ? "bg-[#016630] text-white shadow-md shadow-[#016630]/20"
-                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                        ? "bg-primary text-white shadow-md shadow-primary/20"
+                        : "text-ink-muted hover:text-ink "
                     }`}
                   >
                     <i className="fa-solid fa-sliders text-xs" />
@@ -264,7 +297,7 @@ export default function Profile() {
                     followLoading={followLoading}
                     handleFollowToggle={handleFollowToggle}
                     uploading={uploading}
-                    fileInputRef={fileInputRef}
+                    onChangePhoto={openPhotoPicker}
                     userPostsCount={userPosts.length}
                   />
 
@@ -286,7 +319,7 @@ export default function Profile() {
                         ))}
                       </div>
                     ) : (
-                      <div className="bg-white dark:bg-[#0c1021] p-8 rounded-3xl border border-gray-100 dark:border-[#161b36] text-center py-16 text-slate-400 font-medium">
+                      <div className="bg-surface p-8 rounded-3xl border border-line text-center py-16 text-ink-faint font-medium">
                         <i className="fa-regular fa-folder-open text-4xl mb-3 text-slate-300 block" />
                         No posts published by {profile?.name?.split(" ")[0]} yet.
                       </div>
@@ -298,14 +331,14 @@ export default function Profile() {
                 isOwnProfile && (
                   <motion.div key="config" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6 mb-12">
                     {/* Profile Photo Card */}
-                    <div className="bg-white dark:bg-[#0c1021] rounded-3xl p-8 border border-gray-100 dark:border-[#161b36] shadow-sm flex flex-col items-center text-center">
+                    <div className="bg-surface rounded-3xl p-8 border border-line shadow-sm flex flex-col items-center text-center">
                       <div
-                        className="w-24 h-24 mb-5 rounded-full overflow-hidden ring-4 ring-[#016630]/20 dark:ring-emerald-500/20 shadow-lg cursor-pointer relative group"
-                        onClick={() => !uploading && fileInputRef.current?.click()}
+                        className="w-24 h-24 mb-5 rounded-full overflow-hidden ring-4 ring-primary/20 shadow-lg cursor-pointer relative group"
+                        {...asButton(openPhotoPicker, "Change profile photo")}
                       >
                         {uploading ? (
-                          <div className="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-slate-800">
-                            <i className="fa-solid fa-spinner fa-spin text-2xl text-[#016630]" />
+                          <div className="w-full h-full flex items-center justify-center bg-surface-muted">
+                            <i className="fa-solid fa-spinner fa-spin text-2xl text-primary-ink" />
                           </div>
                         ) : (
                           <img
@@ -321,17 +354,16 @@ export default function Profile() {
                           </div>
                         )}
                       </div>
-                      <h4 className="text-lg font-bold text-slate-800 dark:text-white mb-1">Profile Photo</h4>
-                      <p className="text-[11px] text-slate-400 uppercase font-bold tracking-widest mb-5">Click photo or button to change</p>
-                      <button
-                        onClick={() => !uploading && fileInputRef.current?.click()}
-                        disabled={uploading}
-                        style={{ backgroundColor: "#016630" }}
-                        className="text-white font-bold px-6 py-2.5 rounded-xl text-[13px] flex items-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer border-none"
-                      >
-                        <i className={`fa-solid ${uploading ? "fa-spinner fa-spin" : "fa-cloud-arrow-up"} text-xs`} />
+                      <h4 className="text-lg font-bold text-ink mb-1">Profile Photo</h4>
+                      <p className="text-xs text-ink-faint uppercase font-bold tracking-widest mb-5">Click photo or button to change</p>
+                      <Button onClick={openPhotoPicker} isLoading={uploading} icon="fa-solid fa-cloud-arrow-up">
                         {uploading ? "Uploading..." : "Change Photo"}
-                      </button>
+                      </Button>
+                      {canRemovePhoto && (
+                        <Button variant="danger-outline" className="mt-3" icon="fa-solid fa-trash-can" onClick={handleRemovePhoto} disabled={uploading}>
+                          Remove Photo
+                        </Button>
+                      )}
                     </div>
 
                     {/* Security Protocols Settings Form */}

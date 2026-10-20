@@ -1,5 +1,5 @@
-import React from "react";
 import { Avatar } from "@heroui/react";
+import { asButton } from "../../utils/a11y";
 import {
   formatRelativeTime,
   getNotificationIcon,
@@ -15,11 +15,11 @@ export default function NotificationItem({ notificationItem, onClick }) {
 
   return (
     <div
-      onClick={onClick}
+      {...asButton(onClick)}
       className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 cursor-pointer flex items-center gap-4 group relative ${
         isUnread
-          ? "bg-white dark:bg-[#0c1021] border-[#016630]/30 dark:border-[#10b981]/30 shadow-md shadow-green-900/5"
-          : "bg-white/80 dark:bg-[#0c1021]/80 border-gray-100 dark:border-[#161b36] hover:bg-white dark:hover:bg-[#12172e]"
+          ? "bg-surface border-primary/30 shadow-md shadow-green-900/5"
+          : "bg-surface/80 border-line hover:bg-surface "
       }`}
     >
       {/* Glowing Unread Indicator */}
@@ -32,32 +32,32 @@ export default function NotificationItem({ notificationItem, onClick }) {
         <Avatar
           src={senderPhoto}
           name={senderName.charAt(0)}
-          className="w-12 h-12 border-2 border-white dark:border-[#0c1021] shadow-sm"
+          className="w-12 h-12 border-2 border-surface shadow-sm"
         />
         <div
-          className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white dark:border-[#0c1021] ${notificationStyle.bgColor} ${notificationStyle.textColor}`}
+          className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-surface ${notificationStyle.bgColor} ${notificationStyle.textColor}`}
         >
-          <i className={`${notificationStyle.icon} text-[10px]`} />
+          <i className={`${notificationStyle.icon} text-2xs`} />
         </div>
       </div>
 
       {/* Text Content */}
       <div className="flex-1 min-w-0 pr-4">
-        <p className="text-sm text-slate-800 dark:text-slate-200 font-medium leading-snug">
-          <span className="font-extrabold text-slate-900 dark:text-white group-hover:text-[#016630] dark:group-hover:text-emerald-400 transition-colors">
+        <p className="text-sm text-ink font-medium leading-snug">
+          <span className="font-extrabold text-ink group-hover:text-primary-ink transition-colors">
             {senderName}
           </span>{" "}
           {actionDescription}
         </p>
 
-        <div className="flex items-center gap-2 mt-1 text-[11px] font-bold text-slate-400">
+        <div className="flex items-center gap-2 mt-1 text-xs font-bold text-ink-faint">
           <span>{formatRelativeTime(notificationItem.createdAt || notificationItem.date)}</span>
         </div>
       </div>
 
       {/* Post Image Thumbnail (If available) */}
       {notificationItem.post?.image && (
-        <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-gray-100 dark:border-[#161b36] shadow-sm hidden sm:block">
+        <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-line shadow-sm hidden sm:block">
           <img
             src={notificationItem.post.image}
             alt="Post preview"

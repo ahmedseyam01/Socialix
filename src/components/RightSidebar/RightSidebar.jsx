@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { Avatar, Button, Skeleton } from "@heroui/react";
+import { useState, useEffect } from "react";
+import Button from "../ui/Button";
+import { Avatar, Skeleton } from "@heroui/react";
 import { useNavigate } from "react-router-dom";
-import { fetchSuggestedUsersApi, followSuggestedUserApi } from "./RightSidebarApi";
+import { fetchSuggestedUsersApi, followUserApi } from "../../api/users";
 
 // ── Constants & Configuration ──
 const TRENDING_TOPICS_LIST = [
@@ -24,31 +25,26 @@ function SuggestedUserItem({ user, isFollowLoading, onFollowAction }) {
       <div className="flex items-center justify-between group">
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative shrink-0">
-            <Avatar src={user.photo} name={user.name?.charAt(0)} className="w-12 h-12 border-2 border-white shadow-sm" />
-            <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full shadow-sm" />
+            <Avatar src={user.photo} name={user.name?.charAt(0)} className="w-12 h-12 border-2 border-surface shadow-sm" />
+            <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-surface rounded-full shadow-sm" />
           </div>
           <div className="flex flex-col min-w-0">
-            <p className="font-bold text-[14px] text-gray-900 truncate leading-snug group-hover:text-[#016630] transition-colors pr-2">
+            <p className="font-bold text-sm text-ink truncate leading-snug group-hover:text-primary-ink transition-colors pr-2">
               {user.name}
             </p>
-            <p className="text-gray-400 text-[11px] font-medium truncate">
+            <p className="text-ink-faint text-xs font-medium truncate">
               @{user.username || "user"}
             </p>
             {user.followersCount !== undefined && (
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[#016630] text-[10px] font-bold px-1.5 py-0.5 bg-green-50 rounded-md shrink-0">
+                <span className="text-primary-ink text-2xs font-bold px-1.5 py-0.5 bg-primary-soft rounded-lg shrink-0">
                   {user.followersCount} followers
                 </span>
               </div>
             )}
           </div>
         </div>
-        <Button
-          size="sm"
-          isLoading={isFollowLoading}
-          onClick={() => onFollowAction(user._id)}
-          className="shrink-0 text-[13px] font-bold rounded-[12px] h-9 px-4 transition-all duration-200 active:scale-95 shadow-sm bg-[#016630] text-white hover:bg-[#014d24]"
-        >
+        <Button size="sm" isLoading={isFollowLoading} onClick={() => onFollowAction(user._id)} className="shrink-0" aria-label={`Follow ${user.name || "user"}`}>
           Follow
         </Button>
       </div>
@@ -62,15 +58,15 @@ function SuggestedUserItem({ user, isFollowLoading, onFollowAction }) {
 function TrendingTopicItem({ topic, rank }) {
   return (
     <>
-      <div className="flex items-center justify-between cursor-pointer group rounded-[12px] hover:bg-gray-50 p-2 -m-2 transition-all">
+      <div className="flex items-center justify-between cursor-pointer group rounded-xl hover:bg-surface-muted p-2 -m-2 transition-all">
         <div className="min-w-0">
-          <p className="font-bold text-[14px] text-gray-800 group-hover:text-[#016630] transition-colors truncate">
+          <p className="font-bold text-sm text-ink group-hover:text-primary-ink transition-colors truncate">
             {topic.tag}
           </p>
-          <p className="text-gray-400 text-[12px] font-medium">{topic.postsCount}</p>
+          <p className="text-ink-faint text-xs font-medium">{topic.postsCount}</p>
         </div>
-        <div className="bg-gray-50 group-hover:bg-green-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors">
-          <span className="text-gray-400 group-hover:text-[#016630] text-[11px] font-bold">#{rank}</span>
+        <div className="bg-surface-muted group-hover:bg-primary-soft w-8 h-8 rounded-full flex items-center justify-center transition-colors">
+          <span className="text-ink-faint group-hover:text-primary-ink text-xs font-bold">#{rank}</span>
         </div>
       </div>
     </>
@@ -85,9 +81,9 @@ function SectionHeader({ title, count, icon }) {
     <>
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-3">
-          <h3 className="font-bold text-gray-900 text-[18px] tracking-tight">{title}</h3>
+          <h3 className="font-bold text-ink text-lg tracking-tight">{title}</h3>
           {count !== undefined && count > 0 && (
-            <span className="bg-green-100 text-[#016630] text-[12px] font-bold px-2 py-0.5 rounded-full">
+            <span className="bg-primary-soft text-primary-ink text-xs font-bold px-2 py-0.5 rounded-full">
               {count}
             </span>
           )}
@@ -107,22 +103,24 @@ export default function RightSidebar() {
   const [followingStatesMap, setFollowingStatesMap] = useState({});
   const [isListLoading, setIsListLoading] = useState(true);
 
-  const fetchSuggestedUsersDataAction = async () => {
-    setIsListLoading(true);
+  const loadSuggestedUsers = async () => {
     const apiResponse = await fetchSuggestedUsersApi(SUGGESTIONS_LIMIT);
-
-    if (apiResponse && apiResponse.success) {
-      const fetchedSuggestions = apiResponse.data?.suggestions || [];
-      setSuggestedUsersList(fetchedSuggestions.slice(0, SUGGESTIONS_LIMIT));
-    } else {
-      setSuggestedUsersList([]);
-    }
-
+    const fetchedSuggestions = apiResponse?.success ? apiResponse.data?.suggestions || [] : [];
+    setSuggestedUsersList(fetchedSuggestions.slice(0, SUGGESTIONS_LIMIT));
     setIsListLoading(false);
   };
 
   useEffect(() => {
-    fetchSuggestedUsersDataAction();
+    let ignore = false;
+    fetchSuggestedUsersApi(SUGGESTIONS_LIMIT).then((apiResponse) => {
+      if (ignore) return;
+      const fetchedSuggestions = apiResponse?.success ? apiResponse.data?.suggestions || [] : [];
+      setSuggestedUsersList(fetchedSuggestions.slice(0, SUGGESTIONS_LIMIT));
+      setIsListLoading(false);
+    });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const handleFollowUserAction = async (userId) => {
@@ -133,11 +131,11 @@ export default function RightSidebar() {
       [userId]: { loading: true }
     }));
 
-    const apiResponse = await followSuggestedUserApi(userId);
+    const apiResponse = await followUserApi(userId);
 
-    if (apiResponse && apiResponse.message === "success") {
+    if (apiResponse?.success || apiResponse?.message === "success") {
       setSuggestedUsersList((previousList) => previousList.filter((userItem) => userItem._id !== userId));
-      fetchSuggestedUsersDataAction();
+      loadSuggestedUsers();
     }
 
     setFollowingStatesMap((previousStates) => ({
@@ -158,7 +156,7 @@ export default function RightSidebar() {
     <>
       <aside className="w-full flex flex-col gap-6">
         {/* Suggested Friends Card */}
-        <div className="bg-white rounded-[24px] shadow-sm border border-gray-100 p-6">
+        <div className="bg-surface rounded-3xl shadow-sm border border-line p-6">
           <SectionHeader
             title="Suggested Friends"
             count={!isListLoading ? suggestedUsersList.length : 0}
@@ -166,13 +164,13 @@ export default function RightSidebar() {
 
           {/* Search Box */}
           <div className="relative mb-6">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-search absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-search absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-faint" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
             <input
               type="text"
               placeholder="Search friends..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="w-full bg-gray-50 border border-transparent rounded-[14px] pl-10 pr-4 py-3 text-[14px] text-gray-700 font-medium placeholder-gray-400 outline-none focus:bg-white focus:border-[#016630]/20 focus:ring-4 focus:ring-[#016630]/5 transition-all outline-none"
+              className="w-full bg-surface-muted border border-transparent rounded-2xl pl-10 pr-4 py-3 text-sm text-ink-soft font-medium placeholder:text-ink-faint outline-none focus:bg-surface focus:border-primary/20 focus:ring-4 focus:ring-primary/5 transition-all outline-none"
             />
           </div>
 
@@ -203,24 +201,24 @@ export default function RightSidebar() {
             ) : (
               <div className="text-center py-6">
                 <i className="fa-solid fa-user-plus text-gray-100 text-4xl mb-2" />
-                <p className="text-gray-400 text-sm font-medium">No suggestions at the moment.</p>
+                <p className="text-ink-faint text-sm font-medium">No suggestions at the moment.</p>
               </div>
             )}
           </div>
 
           <button
             onClick={() => navigate("/suggestions")}
-            className="w-full text-center text-[#016630] font-bold text-[14px] mt-6 pt-4 border-t border-gray-50 hover:text-[#014d24] hover:underline transition-all"
+            className="w-full text-center text-primary-ink font-bold text-sm mt-6 pt-4 border-t border-line hover:text-primary-ink hover:underline transition-all"
           >
             View all suggestions
           </button>
         </div>
 
         {/* Trending Topics Card */}
-        <div className="bg-white rounded-[24px] shadow-sm border border-gray-100 p-6">
+        <div className="bg-surface rounded-3xl shadow-sm border border-line p-6">
           <SectionHeader
             title="Trending Now"
-            icon={<i className="fa-solid fa-arrow-trend-up text-[#016630] text-lg" />}
+            icon={<i className="fa-solid fa-arrow-trend-up text-primary-ink text-lg" />}
           />
           <div className="flex flex-col gap-4">
             {TRENDING_TOPICS_LIST.map((topicItem, index) => (

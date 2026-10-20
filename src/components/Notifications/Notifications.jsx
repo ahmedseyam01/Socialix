@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import Button from "../ui/Button";
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@heroui/react";
 import {
   fetchNotificationsApi,
   markNotificationAsReadApi,
   markAllNotificationsAsReadApi,
-} from "./NotificationsApi";
+} from "../../api/notifications";
 import NotificationItem from "./NotificationItem";
 
 export default function Notifications() {
@@ -16,78 +17,59 @@ export default function Notifications() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
-  // Load Notifications
-  const loadNotificationsData = async (targetPage = 1, append = false) => {
-    if (!append) setIsLoading(true);
-    const response = await fetchNotificationsApi({
-      page: targetPage,
-      limit: 20,
-    });
+  const PAGE_SIZE = 20;
 
-    let fetchedItems = [];
-    if (Array.isArray(response)) {
-      fetchedItems = response;
-    } else if (response?.notifications) {
-      fetchedItems = response.notifications;
-    } else if (response?.data?.notifications) {
-      fetchedItems = response.data.notifications;
-    } else if (response?.data) {
-      fetchedItems = Array.isArray(response.data) ? response.data : [];
-    }
+  // Normalize the different response shapes the API may return
+  const extractNotifications = (response) => {
+    if (Array.isArray(response)) return response;
+    if (response?.notifications) return response.notifications;
+    if (response?.data?.notifications) return response.data.notifications;
+    return Array.isArray(response?.data) ? response.data : [];
+  };
 
-    let savedReadIds = new Set();
-    try {
-      savedReadIds = new Set(JSON.parse(localStorage.getItem("read_notifications_ids") || "[]"));
-    } catch (e) {}
-    const isAllRead = localStorage.getItem("all_notifications_marked_read") === "true";
+  const normalize = (items) => items.map((item) => ({ ...item, isRead: Boolean(item.isRead || item.read) }));
 
-    const processedItems = fetchedItems.map((item) => {
-      const itemId = item._id || item.id;
-      const isRead = isAllRead || (itemId && savedReadIds.has(itemId)) || item.isRead || item.read || false;
-      return {
-        ...item,
-        isRead: Boolean(isRead),
-      };
-    });
-
-    if (append) {
-      setNotificationsList((prev) => [...prev, ...processedItems]);
-    } else {
-      setNotificationsList(processedItems);
-    }
-
-    setHasMore(fetchedItems.length >= 15);
-    setIsLoading(false);
+  const loadMoreNotifications = async (targetPage) => {
+    const fetchedItems = extractNotifications(await fetchNotificationsApi({ page: targetPage, limit: PAGE_SIZE }));
+    setNotificationsList((prev) => [...prev, ...normalize(fetchedItems)]);
+    setHasMore(fetchedItems.length >= PAGE_SIZE);
   };
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    loadNotificationsData(1, false);
+    let ignore = false;
+    fetchNotificationsApi({ page: 1, limit: PAGE_SIZE }).then((response) => {
+      if (ignore) return;
+      const fetchedItems = extractNotifications(response);
+      setNotificationsList(normalize(fetchedItems));
+      setHasMore(fetchedItems.length >= PAGE_SIZE);
+      setIsLoading(false);
+    });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
-  // Handle Mark Single Notification As Read
-  const handleMarkAsRead = async (notificationItem) => {
-    const targetId = notificationItem._id || notificationItem.id;
+  // Tell the navbar badge to re-fetch the unread count from the server
+  const notifyReadStateChanged = () => window.dispatchEvent(new Event("notifications_read_updated"));
 
+  const setReadState = (targetId, isRead) =>
     setNotificationsList((prev) =>
-      prev.map((item) => {
-        const id = item._id || item.id;
-        return (id === targetId || item === notificationItem) ? { ...item, isRead: true } : item;
-      })
+      prev.map((item) => ((item._id || item.id) === targetId ? { ...item, isRead } : item))
     );
 
-    try {
-      const savedReadIds = JSON.parse(localStorage.getItem("read_notifications_ids") || "[]");
-      if (targetId && !savedReadIds.includes(targetId)) {
-        savedReadIds.push(targetId);
-        localStorage.setItem("read_notifications_ids", JSON.stringify(savedReadIds));
-      }
-    } catch (e) {}
+  // Handle Mark Single Notification As Read (optimistic, rolled back if the API fails)
+  const handleMarkAsRead = async (notificationItem) => {
+    const targetId = notificationItem._id || notificationItem.id;
+    if (!targetId || notificationItem.isRead) return;
 
-    window.dispatchEvent(new Event("notifications_read_updated"));
-    if (targetId) {
-      await markNotificationAsReadApi(targetId);
+    setReadState(targetId, true);
+    const response = await markNotificationAsReadApi(targetId);
+    if (response?.success === false) {
+      console.warn("Could not mark notification as read:", response.message);
+      setReadState(targetId, false);
     }
+    notifyReadStateChanged();
   };
 
   // Extract Target Post ID from notification item regardless of API structure
@@ -143,20 +125,16 @@ export default function Notifications() {
     }
   };
 
-  // Handle Mark All Read
+  // Handle Mark All Read (optimistic, rolled back if the API fails)
   const handleMarkAllRead = async () => {
+    const previousList = notificationsList;
     setNotificationsList((prev) => prev.map((item) => ({ ...item, isRead: true })));
-
-    try {
-      const allIds = notificationsList.map((item) => item._id || item.id).filter(Boolean);
-      const savedReadIds = JSON.parse(localStorage.getItem("read_notifications_ids") || "[]");
-      const merged = Array.from(new Set([...savedReadIds, ...allIds]));
-      localStorage.setItem("read_notifications_ids", JSON.stringify(merged));
-      localStorage.setItem("all_notifications_marked_read", "true");
-    } catch (e) {}
-
-    window.dispatchEvent(new Event("notifications_read_updated"));
-    await markAllNotificationsAsReadApi();
+    const response = await markAllNotificationsAsReadApi();
+    if (response?.success === false) {
+      console.warn("Could not mark all notifications as read:", response.message);
+      setNotificationsList(previousList);
+    }
+    notifyReadStateChanged();
   };
 
   // Filtered Notifications
@@ -171,31 +149,31 @@ export default function Notifications() {
   const unreadCount = notificationsList.filter((item) => !item.isRead).length;
 
   return (
-    <div className="min-h-screen bg-[#f1f5f9] dark:bg-[#050511] pt-2 pb-12 px-4 sm:px-6 transition-colors">
+    <div className="min-h-screen bg-page pt-2 pb-12 px-4 sm:px-6 transition-colors">
       <div className="max-w-4xl mx-auto">
         {/* ── Breadcrumb Navigation ── */}
-        <div className="flex items-center gap-2 mb-4 text-slate-400 font-extrabold text-[12px] tracking-tight">
+        <div className="flex items-center gap-2 mb-4 text-ink-faint font-extrabold text-xs tracking-tight">
           <button
             onClick={() => navigate(-1)}
-            className="hover:text-slate-800 dark:hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer bg-transparent border-none p-0 text-slate-400"
+            className="hover:text-ink transition-colors flex items-center gap-1.5 cursor-pointer bg-transparent border-none p-0 text-ink-faint"
           >
-            <i className="fa-solid fa-arrow-left text-[10px]" /> Back
+            <i className="fa-solid fa-arrow-left text-2xs" /> Back
           </button>
-          <span className="text-slate-300 dark:text-slate-700">/</span>
-          <span className="text-[#016630] dark:text-emerald-400 flex items-center gap-1.5 uppercase tracking-wide font-black">
-            <i className="fa-regular fa-bell text-[11px]" /> Notifications
+          <span className="text-slate-300">/</span>
+          <span className="text-primary-ink flex items-center gap-1.5 uppercase tracking-wide font-black">
+            <i className="fa-regular fa-bell text-xs" /> Notifications
           </span>
         </div>
 
         {/* ── Header Banner ── */}
-        <div className="bg-white dark:bg-[#0c1021] rounded-3xl p-6 md:p-8 border border-gray-100 dark:border-[#161b36] shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-surface rounded-3xl p-6 md:p-8 border border-line shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-[#052317] text-[#016630] dark:text-[#10b981] flex items-center justify-center text-2xl shadow-sm border border-transparent dark:border-[#07422b]">
+            <div className="w-14 h-14 rounded-2xl bg-primary-soft text-primary-ink flex items-center justify-center text-2xl shadow-sm border border-transparent">
               <i className="fa-regular fa-bell" />
             </div>
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
                   Notifications
                 </h1>
                 {unreadCount > 0 && (
@@ -204,7 +182,7 @@ export default function Notifications() {
                   </span>
                 )}
               </div>
-              <p className="text-slate-400 text-sm font-bold mt-0.5">
+              <p className="text-ink-faint text-sm font-bold mt-0.5">
                 Stay updated on likes, comments, and interactions across Socialix
               </p>
             </div>
@@ -213,7 +191,7 @@ export default function Notifications() {
           {unreadCount > 0 && (
             <button
               onClick={handleMarkAllRead}
-              className="self-start sm:self-center text-xs font-black text-[#016630] dark:text-emerald-400 bg-emerald-50 dark:bg-[#052317] hover:bg-emerald-100 dark:hover:bg-[#093e28] px-4 py-2.5 rounded-xl transition-all cursor-pointer border border-transparent dark:border-[#07422b] shrink-0"
+              className="self-start sm:self-center text-xs font-black text-primary-ink bg-primary-soft hover:bg-primary-soft px-4 py-2.5 rounded-xl transition-all cursor-pointer border border-transparent shrink-0"
             >
               <i className="fa-solid fa-check-double mr-1.5" /> Mark all read
             </button>
@@ -236,8 +214,8 @@ export default function Notifications() {
                 onClick={() => setActiveFilter(tab.key)}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-extrabold text-xs transition-all cursor-pointer shrink-0 ${
                   isActive
-                    ? "bg-[#016630] text-white shadow-md shadow-[#016630]/20"
-                    : "bg-white dark:bg-[#0c1021] text-slate-500 dark:text-slate-400 border border-gray-100 dark:border-[#161b36] hover:text-slate-800 dark:hover:text-white"
+                    ? "bg-primary text-white shadow-md shadow-primary/20"
+                    : "bg-surface text-ink-muted border border-line hover:text-ink "
                 }`}
               >
                 <i className={`${tab.icon} text-xs`} />
@@ -253,7 +231,7 @@ export default function Notifications() {
             {[1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
-                className="bg-white dark:bg-[#0c1021] p-5 rounded-2xl border border-gray-100 dark:border-[#161b36] flex items-center gap-4 animate-pulse"
+                className="bg-surface p-5 rounded-2xl border border-line flex items-center gap-4 animate-pulse"
               >
                 <Skeleton className="w-12 h-12 rounded-full shrink-0" />
                 <div className="flex-1 space-y-2">
@@ -275,31 +253,30 @@ export default function Notifications() {
 
             {hasMore && (
               <div className="text-center pt-4">
-                <button
+                <Button
+                  size="lg"
+                  icon="fa-solid fa-rotate-right"
                   onClick={() => {
                     const nextPage = page + 1;
                     setPage(nextPage);
-                    loadNotificationsData(nextPage, true);
+                    loadMoreNotifications(nextPage);
                   }}
-                  style={{ backgroundColor: "#016630" }}
-                  className="text-white font-bold px-8 py-3 rounded-xl transition-all hover:opacity-90 shadow-lg cursor-pointer border-none"
                 >
-                  <i className="fa-solid fa-rotate-right mr-2 text-sm" />
                   Load More Notifications
-                </button>
+                </Button>
               </div>
             )}
           </div>
         ) : (
           /* Empty Notifications State */
-          <div className="bg-white dark:bg-[#0c1021] rounded-3xl p-12 text-center border border-gray-100 dark:border-[#161b36] shadow-sm">
-            <div className="w-16 h-16 bg-emerald-50 dark:bg-[#052317] text-[#016630] dark:text-[#10b981] rounded-full flex items-center justify-center mx-auto mb-4 border border-transparent dark:border-[#07422b]">
+          <div className="bg-surface rounded-3xl p-12 text-center border border-line shadow-sm">
+            <div className="w-16 h-16 bg-primary-soft text-primary-ink rounded-full flex items-center justify-center mx-auto mb-4 border border-transparent">
               <i className="fa-regular fa-bell-slash text-2xl" />
             </div>
-            <h3 className="text-xl font-extrabold text-slate-800 dark:text-white mb-2 tracking-tight">
+            <h3 className="text-xl font-extrabold text-ink mb-2 tracking-tight">
               No Notifications Yet
             </h3>
-            <p className="text-slate-400 font-bold text-sm max-w-sm mx-auto">
+            <p className="text-ink-faint font-bold text-sm max-w-sm mx-auto">
               When people like your posts, comment, or interact with you on Socialix, you&apos;ll see it here!
             </p>
           </div>

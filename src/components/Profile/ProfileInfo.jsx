@@ -1,4 +1,3 @@
-import React from "react";
 
 function formatBirthOrMemberDate(dateString) {
   if (!dateString) return "—";
@@ -42,20 +41,20 @@ export default function ProfileInfo({ profile }) {
   ];
 
   return (
-    <div className="bg-white dark:bg-[#0c1021] rounded-3xl p-6 md:p-8 border border-gray-100 dark:border-[#161b36] shadow-sm mb-6">
-      <h3 className="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-6">
+    <div className="bg-surface rounded-3xl p-6 md:p-8 border border-line shadow-sm mb-6">
+      <h3 className="text-xl md:text-2xl font-extrabold text-ink tracking-tight mb-6">
         Profile Information
       </h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {infoItems.map((item) => (
           <div
             key={item.label}
-            className="bg-[#f4f7fa] dark:bg-[#060813] border border-transparent dark:border-[#161b36] p-5 rounded-2xl flex flex-col justify-center"
+            className="bg-surface-muted border border-transparent p-5 rounded-2xl flex flex-col justify-center"
           >
-            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-1">
+            <span className="text-xs font-bold text-ink-faint uppercase tracking-wider mb-1">
               {item.label}
             </span>
-            <span className={`text-[#016630] dark:text-emerald-400 font-extrabold text-base ${item.isBreakAll ? "break-all" : ""}`}>
+            <span className={`text-primary-ink font-extrabold text-base ${item.isBreakAll ? "break-all" : ""}`}>
               {item.value}
             </span>
           </div>

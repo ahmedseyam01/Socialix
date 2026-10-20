@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
-import { Card, Divider, Button } from "@heroui/react";
+import { useState, useEffect, useContext, useRef, useCallback } from "react";
+import Button from "../ui/Button";
+import { closeOnEscape } from "../../utils/a11y";
+import { Card, Divider } from "@heroui/react";
 import EmojiPicker from "emoji-picker-react";
 
 // ── Internal Components ──
@@ -8,40 +10,28 @@ import Loading from "../Loading/Loading";
 import UserAvatar from "../UserAvatar/UserAvatar";
 
 // ── Context & Utils ──
-import { AuthContext } from "../../Context/AuthContext";
-import { getPosts, createPostApi } from "../AllPosts/AllPosts";
+import { useToast } from "../ui/toastContext";
+import { AuthContext } from "../../Context/contexts";
+import { getPosts, createPostApi } from "../../api/posts";
 
-// ── Persistence Layer (survives refreshes) ──
-const getSavedData = (key, defaultValue) => {
-  const serializedData = sessionStorage.getItem(key);
-  return serializedData ? JSON.parse(serializedData) : defaultValue;
-};
+import { getSavedData, setSavedData } from "../../utils/feedCache";
+import { applyPostUpdate } from "../../utils/postList";
 
-const setSavedData = (key, value) => sessionStorage.setItem(key, JSON.stringify(value));
+const PAGE_SIZE = 10;
 
-// Global variables for quick access during component lifecycle
-let cachedPosts = getSavedData("cachedPosts", []);
-let cachedPage = getSavedData("cachedPage", 1);
-let cachedHasMore = getSavedData("cachedHasMore", true);
-let scrollPosition = getSavedData("scrollPosition", 0);
-
-// Helper to reset everything (used by Navbar)
-export const clearHomeCache = () => {
-  sessionStorage.removeItem("cachedPosts");
-  sessionStorage.removeItem("cachedPage");
-  sessionStorage.removeItem("cachedHasMore");
-  sessionStorage.removeItem("scrollPosition");
-  cachedPosts = [];
-  cachedPage = 1;
-  cachedHasMore = true;
-  scrollPosition = 0;
-};
+// Normalize the different response shapes the API may return
+function extractPosts(apiResponse) {
+  if (Array.isArray(apiResponse?.data?.posts)) return apiResponse.data.posts;
+  if (Array.isArray(apiResponse?.posts?.data)) return apiResponse.posts.data;
+  const list = apiResponse?.posts || apiResponse?.data;
+  return Array.isArray(list) ? list : [];
+}
 
 export default function Home() {
   // ── Feed States ──
-  const [posts, setPosts] = useState(cachedPosts);
-  const [page, setPage] = useState(cachedPage);
-  const [hasMore, setHasMore] = useState(cachedHasMore);
+  const [posts, setPosts] = useState(() => getSavedData("cachedPosts", []));
+  const [page, setPage] = useState(() => getSavedData("cachedPage", 1));
+  const [hasMore, setHasMore] = useState(() => getSavedData("cachedHasMore", true));
   const [loading, setLoading] = useState(posts.length === 0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -51,132 +41,81 @@ export default function Home() {
   const [selectedImage, setSelectedImage] = useState(null); // { file, previewUrl }
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [posting, setPosting] = useState(false);
-  const [postMsg, setPostMsg] = useState(null); // { type: "success"|"error", text }
 
   const { userProfile } = useContext(AuthContext);
+  const toast = useToast();
   const currentUser = userProfile || { name: "User", photo: "" };
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
 
-  // ── 3-Refresh Protection Logic ──
-  useEffect(() => {
-    const performanceEntries = performance.getEntriesByType("navigation");
-    const isPageReload = performanceEntries.length > 0 && performanceEntries[0].type === "reload";
-
-    if (isPageReload) {
-      const refreshCount = getSavedData("rf_count", 0) + 1;
-      if (refreshCount >= 3) {
-        clearHomeCache();
-        setSavedData("rf_count", 0);
-        window.location.href = "/";
-      } else {
-        setSavedData("rf_count", refreshCount);
-      }
-    } else {
-      setSavedData("rf_count", 0);
-    }
-  }, []);
+  // ── Keep the feed cached for this tab session ──
+  useEffect(() => setSavedData("cachedPosts", posts), [posts]);
+  useEffect(() => setSavedData("cachedPage", page), [page]);
+  useEffect(() => setSavedData("cachedHasMore", hasMore), [hasMore]);
 
   // ── Data Fetching ──
-  async function fetchPosts(pageNum = 1) {
-    if (pageNum === 1 && posts.length === 0) setLoading(true);
-    else if (pageNum > 1) setLoadingMore(true);
+  // No state is set before the request resolves, so this is safe to call from an effect
+  const fetchPosts = useCallback(async (pageNum) => {
+    const apiResponse = await getPosts(PAGE_SIZE, pageNum);
+    const isSuccess = apiResponse?.success === true || apiResponse?.message?.toLowerCase() === "success";
 
-    setErrorMessage(null);
-    try {
-      let apiResponse = await getPosts(10, pageNum);
-      if (apiResponse && (apiResponse.message === "success" || apiResponse.message === "Success")) {
-        let postsArray = apiResponse.posts || apiResponse.data || [];
-        if (apiResponse.data && Array.isArray(apiResponse.data.posts)) {
-          postsArray = apiResponse.data.posts;
-        } else if (apiResponse.posts && Array.isArray(apiResponse.posts.data)) {
-          postsArray = apiResponse.posts.data;
-        }
-
-        const hasMorePosts = postsArray.length >= 10;
-        setHasMore(hasMorePosts);
-        cachedHasMore = hasMorePosts;
-        setSavedData("cachedHasMore", hasMorePosts);
-
-        let localShared = [];
-        try {
-          localShared = JSON.parse(localStorage.getItem("mySharedPosts") || "[]");
-        } catch (e) {}
-
-        if (pageNum === 1) {
-          const ids = new Set(localShared.map((p) => p._id));
-          const filteredApi = postsArray.filter((p) => !ids.has(p._id));
-          const finalPosts = [...localShared, ...filteredApi];
-          setPosts(finalPosts);
-          cachedPosts = finalPosts;
-          setSavedData("cachedPosts", finalPosts);
-        } else {
-          setPosts((previousPosts) => {
-            const ids = new Set(previousPosts.map((p) => p._id));
-            const newOnly = postsArray.filter((p) => !ids.has(p._id));
-            const updatedPostsList = [...previousPosts, ...newOnly];
-            cachedPosts = updatedPostsList;
-            setSavedData("cachedPosts", updatedPostsList);
-            return updatedPostsList;
-          });
-        }
-        setPage(pageNum);
-        cachedPage = pageNum;
-        setSavedData("cachedPage", pageNum);
-      } else if (pageNum === 1 && posts.length === 0) {
-        setErrorMessage(apiResponse?.message || "Error fetching posts");
-      }
-    } catch (error) {
-      if (pageNum === 1 && posts.length === 0) {
-        setErrorMessage("Connection error");
-      }
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
+    if (isSuccess) {
+      const postsArray = extractPosts(apiResponse);
+      setHasMore(postsArray.length >= PAGE_SIZE);
+      setPosts((previousPosts) => {
+        // Page 1 replaces the feed; later pages append
+        const base = pageNum === 1 ? [] : previousPosts;
+        const ids = new Set(base.map((p) => p._id));
+        return [...base, ...postsArray.filter((p) => !ids.has(p._id))];
+      });
+      setPage(pageNum);
+      setErrorMessage(null);
+    } else if (pageNum === 1) {
+      setErrorMessage(apiResponse?.message || "Error fetching posts");
+    } else {
+      toast.error(apiResponse?.message || "Couldn't load more posts.");
     }
-  }
+    setLoading(false);
+    setLoadingMore(false);
+  }, [toast]);
 
   // ── Initial Load & Scroll Restoration ──
+  const hasCachedPosts = posts.length > 0;
   useEffect(() => {
-    if (posts.length === 0) {
+    if (!hasCachedPosts) {
       fetchPosts(1);
     } else {
-      setTimeout(() => window.scrollTo(0, scrollPosition), 150);
+      const savedScroll = getSavedData("scrollPosition", 0);
+      setTimeout(() => window.scrollTo(0, savedScroll), 150);
     }
 
     const handleScrollEvent = () => {
-      if (window.scrollY > 0) {
-        scrollPosition = window.scrollY;
-        setSavedData("scrollPosition", scrollPosition);
-      }
+      if (window.scrollY > 0) setSavedData("scrollPosition", window.scrollY);
     };
-    window.addEventListener("scroll", handleScrollEvent);
+    window.addEventListener("scroll", handleScrollEvent, { passive: true });
     return () => window.removeEventListener("scroll", handleScrollEvent);
+    // Runs once on mount: later changes to the cache must not refetch or re-scroll
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setErrorMessage(null);
+    fetchPosts(1);
+  };
 
   // ── Feed Handlers ──
   const handlePostUpdate = (postId, updatedData) => {
-    setPosts((previousPosts) => {
-      let updatedPostsList = previousPosts;
-      if (updatedData?.newSharedPost) {
-        updatedPostsList = [updatedData.newSharedPost, ...updatedPostsList];
-      }
-      if (updatedData?.isDeleted) {
-        updatedPostsList = updatedPostsList.filter((postItem) => postItem._id !== postId);
-      } else {
-        updatedPostsList = updatedPostsList.map((postItem) =>
-          postItem._id === postId ? { ...postItem, ...updatedData } : postItem
-        );
-      }
-      cachedPosts = updatedPostsList;
-      setSavedData("cachedPosts", updatedPostsList);
-      return updatedPostsList;
-    });
+    setPosts((previousPosts) => applyPostUpdate(previousPosts, postId, updatedData));
   };
 
 
 
-  const handleViewMore = () => fetchPosts(page + 1);
+
+  const handleViewMore = () => {
+    setLoadingMore(true);
+    fetchPosts(page + 1);
+  };
 
   // ── Create Post Handlers ──
   const handleImageSelect = (e) => {
@@ -234,7 +173,6 @@ export default function Home() {
     if (posting) return;
 
     setPosting(true);
-    setPostMsg(null);
 
     try {
       const res = await createPostApi(trimmedText, selectedImage?.file || null);
@@ -244,26 +182,20 @@ export default function Home() {
         const newPost = res?.data?.post || res?.post;
         // Prepend new post to feed (optimistic update)
         if (newPost) {
-          setPosts((prev) => {
-            const updated = [{ ...newPost, user: currentUser }, ...prev];
-            cachedPosts = updated;
-            setSavedData("cachedPosts", updated);
-            return updated;
-          });
+          setPosts((prev) => [{ ...newPost, user: currentUser }, ...prev]);
         } else {
           // Fallback: refetch first page
-          clearHomeCache();
           await fetchPosts(1);
         }
         setPostText("");
         setSelectedImage(null);
-        setPostMsg({ type: "success", text: "Post published successfully! 🎉" });
-        setTimeout(() => setPostMsg(null), 3000);
+        toast.success("Post published successfully! 🎉");
       } else {
-        setPostMsg({ type: "error", text: res?.message || "Failed to publish post." });
+        toast.error(res?.message || "Failed to publish post.");
       }
     } catch (err) {
-      setPostMsg({ type: "error", text: "Something went wrong. Please try again." });
+      console.error("Create post failed:", err);
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setPosting(false);
     }
@@ -274,23 +206,9 @@ export default function Home() {
   return <>
     <div className="max-w-full sm:max-w-[760px] mx-auto flex flex-col gap-4 sm:gap-6 px-0 sm:px-0">
 
-      {/* ── Toast notification ── */}
-      {postMsg && (
-        <div className={`fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border text-sm font-bold transition-all ${
-          postMsg.type === "success"
-            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-            : "bg-red-50 text-red-800 border-red-200"
-        }`}>
-          <i className={`fa-solid ${postMsg.type === "success" ? "fa-circle-check text-emerald-500" : "fa-circle-exclamation text-red-500"} text-lg`} />
-          {postMsg.text}
-          <button onClick={() => setPostMsg(null)} className="ml-3 opacity-50 hover:opacity-100 cursor-pointer">
-            <i className="fa-solid fa-xmark" />
-          </button>
-        </div>
-      )}
 
       {/* ── Create Post Card ── */}
-      <Card className="p-5 bg-white shadow-sm border border-gray-100 rounded-[20px]">
+      <Card className="p-5 bg-surface shadow-sm border border-line rounded-card">
         {/* Avatar + Textarea row */}
         <div className="flex gap-4 items-start mb-4">
           <UserAvatar user={currentUser} size="lg" showSkeleton />
@@ -301,7 +219,7 @@ export default function Home() {
               onChange={(e) => setPostText(e.target.value)}
               placeholder="What's on your mind?"
               rows={postText.length > 80 || postText.includes("\n") ? 4 : 2}
-              className="w-full bg-gray-50/80 rounded-[16px] px-5 py-3.5 text-gray-700 font-medium text-[16px] placeholder:text-gray-400 focus:outline-none focus:bg-gray-100/60 transition-colors resize-none min-h-[54px] leading-relaxed"
+              className="w-full bg-surface-muted/80 rounded-2xl px-5 py-3.5 text-ink-soft font-medium text-base placeholder:text-ink-faint focus:outline-none focus:bg-surface-muted/60 transition-colors resize-none min-h-[54px] leading-relaxed"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
@@ -315,7 +233,7 @@ export default function Home() {
         {/* Image Preview */}
         {selectedImage && (
           <div className="mb-4 ml-[64px] relative w-fit">
-            <div className="relative group rounded-2xl overflow-hidden border-2 border-gray-100 shadow-sm">
+            <div className="relative group rounded-2xl overflow-hidden border-2 border-line shadow-sm">
               <img
                 src={selectedImage.previewUrl}
                 alt="Selected"
@@ -325,19 +243,19 @@ export default function Home() {
               <button
                 onClick={removeSelectedImage}
                 className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-md cursor-pointer"
-                title="Remove image"
+                title="Remove image" aria-label="Remove image"
               >
                 <i className="fa-solid fa-xmark text-sm" />
               </button>
             </div>
-            <p className="text-[11px] text-gray-400 font-bold mt-1.5 flex items-center gap-1">
-              <i className="fa-regular fa-image text-[#016630]" />
+            <p className="text-xs text-ink-faint font-bold mt-1.5 flex items-center gap-1">
+              <i className="fa-regular fa-image text-primary-ink" />
               Image attached
             </p>
           </div>
         )}
 
-        <Divider className="mb-4 bg-gray-100/50" />
+        <Divider className="mb-4 bg-surface-muted/50" />
 
         {/* Bottom Row: Actions + Post Button */}
         <div className="flex justify-between items-center">
@@ -356,23 +274,23 @@ export default function Home() {
               onClick={() => fileInputRef.current?.click()}
               className={`flex items-center gap-2 cursor-pointer px-3 py-2 rounded-xl transition-all text-sm font-bold ${
                 selectedImage
-                  ? "bg-emerald-50 text-[#016630]"
-                  : "hover:bg-gray-50 text-gray-500"
+                  ? "bg-primary-soft text-primary-ink"
+                  : "hover:bg-surface-muted text-ink-muted"
               }`}
             >
-              <i className={`fa-regular fa-image text-xl ${selectedImage ? "text-[#016630]" : "text-green-500"}`} />
-              <span className="text-[15px]">Photo</span>
+              <i className={`fa-regular fa-image text-xl ${selectedImage ? "text-primary-ink" : "text-green-500"}`} />
+              <span className="text-md">Photo</span>
             </button>
 
             {/* Emoji Button */}
             <button
               onClick={() => setShowEmojiPicker(!showEmojiPicker)}
               className={`flex items-center gap-2 cursor-pointer px-3 py-2 rounded-xl transition-all font-bold ${
-                showEmojiPicker ? "bg-yellow-50 text-yellow-600" : "hover:bg-gray-50 text-gray-500"
+                showEmojiPicker ? "bg-yellow-50 text-yellow-600" : "hover:bg-surface-muted text-ink-muted"
               }`}
             >
               <i className="fa-regular fa-face-smile text-yellow-500 text-xl" />
-              <span className="text-[15px]">Emoji</span>
+              <span className="text-md">Emoji</span>
             </button>
 
             {/* Emoji Picker Modal */}
@@ -380,9 +298,12 @@ export default function Home() {
               <div
                 className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/10 backdrop-blur-sm"
                 onClick={() => setShowEmojiPicker(false)}
+                onKeyDown={closeOnEscape(() => setShowEmojiPicker(false))}
+                role="dialog"
+                aria-label="Emoji picker"
               >
                 <div
-                  className="shadow-xl rounded-2xl overflow-hidden border-[3px] border-[#016630]/20 animate-appearance-in"
+                  className="shadow-xl rounded-2xl overflow-hidden border-[3px] border-primary/20 animate-appearance-in"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <EmojiPicker
@@ -397,25 +318,15 @@ export default function Home() {
           </div>
 
           {/* Post Button */}
-          <Button
-            onClick={handleSubmitPost}
-            isDisabled={!canPost}
-            isLoading={posting}
-            className={`font-extrabold px-10 py-2.5 h-auto text-[15px] transition-all active:scale-95 shadow-sm rounded-xl ${
-              canPost
-                ? "bg-[#016630] hover:bg-[#014d24] text-white"
-                : "bg-gray-100 text-gray-400 cursor-not-allowed"
-            }`}
-            radius="lg"
-          >
+          <Button onClick={handleSubmitPost} disabled={!canPost} isLoading={posting} size="lg" className="px-10">
             {posting ? "Publishing..." : "Post"}
           </Button>
         </div>
 
         {/* Keyboard shortcut hint */}
         {postText.trim().length > 0 && (
-          <p className="text-[11px] text-gray-400 mt-2 text-right font-medium">
-            Press <kbd className="bg-gray-100 px-1.5 py-0.5 rounded text-[10px] font-mono">Ctrl+Enter</kbd> to publish
+          <p className="text-xs text-ink-faint mt-2 text-right font-medium">
+            Press <kbd className="bg-surface-muted px-1.5 py-0.5 rounded text-2xs font-mono">Ctrl+Enter</kbd> to publish
           </p>
         )}
       </Card>
@@ -424,9 +335,9 @@ export default function Home() {
       {loading ? (
         <Loading />
       ) : errorMessage ? (
-        <div className="text-center py-20 bg-white rounded-[20px] border border-red-100 shadow-sm">
+        <div className="text-center py-20 bg-surface rounded-card border border-red-100 shadow-sm">
           <p className="text-red-500 font-bold">{errorMessage}</p>
-          <Button variant="flat" color="success" className="mt-6" onClick={() => fetchPosts(1)}>Try Again</Button>
+          <Button variant="secondary" icon="fa-solid fa-rotate-right" className="mt-6" onClick={handleRetry}>Try Again</Button>
         </div>
       ) : posts.length > 0 ? (
         posts.map((postItem) => (
@@ -437,17 +348,13 @@ export default function Home() {
           />
         ))
       ) : (
-        <div className="text-center py-20 bg-white rounded-[20px] border border-dashed border-gray-200 text-gray-400 font-medium">No posts available.</div>
+        <div className="text-center py-20 bg-surface rounded-card border border-dashed border-line-strong text-ink-faint font-medium">No posts available.</div>
       )}
 
       {/* ── Pagination ── */}
       {!loading && posts.length > 0 && hasMore && (
         <div className="flex justify-center mt-4 mb-8">
-          <Button
-            className="bg-white border-2 border-[#016630] text-[#016630] font-extrabold px-12 py-6 text-[16px] hover:bg-[#016630] hover:text-white transition-all duration-300 shadow-sm rounded-[14px] active:scale-95"
-            onClick={handleViewMore}
-            isLoading={loadingMore}
-          >
+          <Button variant="secondary" size="lg" className="px-12" onClick={handleViewMore} isLoading={loadingMore}>
             {loadingMore ? "Loading..." : "View More"}
           </Button>
         </div>

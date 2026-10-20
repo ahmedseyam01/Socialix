@@ -1,11 +1,14 @@
-import React, { useState } from "react";
+import { useState, useContext } from "react";
+import Button from "../ui/Button";
 import { useForm } from "react-hook-form";
-import { Button } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as zod from "zod";
-import { sendChangePasswordData } from "./ChangePasswordApi";
-import { motion, AnimatePresence } from "framer-motion";
+import { sendChangePasswordData } from "../../api/users";
+import { toSafeErrorMessage } from "../../utils/apiErrors";
+import { useToast } from "../ui/toastContext";
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../../Context/contexts";
 
 const schema = zod
   .object({
@@ -25,10 +28,10 @@ const schema = zod
   });
 
 export default function ChangePassword() {
-  const [apiError, setApiError] = useState(null);
-  const [apiSuccess, setApiSuccess] = useState(null);
+  const toast = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const { logout } = useContext(AuthContext);
 
   const {
     handleSubmit,
@@ -47,96 +50,53 @@ export default function ChangePassword() {
 
   const getInputClass = (fieldName) => {
     const baseClass =
-      "w-full rounded-xl border bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-800 outline-none transition-colors duration-300 focus:bg-white";
+      "w-full rounded-xl border bg-surface-muted py-3 pl-11 pr-4 text-sm text-ink outline-none transition-colors duration-300 focus:bg-surface";
     if (errors[fieldName]) {
       return `${baseClass} border-red-500 focus:border-red-500`;
     } else if (dirtyFields[fieldName] || touchedFields[fieldName]) {
-      return `${baseClass} border-green-800 focus:border-green-800`;
+      return `${baseClass} border-primary focus:border-primary`;
     }
-    return `${baseClass} border-slate-200 focus:border-[#016630]`;
+    return `${baseClass} border-line-strong focus:border-primary`;
   };
 
   async function submitPasswordChange(values) {
     setIsLoading(true);
-    setApiError(null);
-    setApiSuccess(null);
 
     const response = await sendChangePasswordData(values);
     setIsLoading(false);
 
-    if (response?.message === "success" || response?.token || response?.data?.token) {
-      setApiSuccess("Password changed successfully! Please login again.");
-      reset(); // clear the form
-
-      // Log the user out by removing the old token
-      localStorage.removeItem("token");
-
+    const newToken = response?.token || response?.data?.token;
+    if (newToken) {
+      // The old token is invalidated by the server; keep the session alive with the new one
+      localStorage.setItem("token", newToken);
+      toast.success("Password changed successfully!");
+      reset();
       setTimeout(() => {
-        setApiSuccess(null);
-        navigate("/login");
-      }, 3000);
-    } else if (response?.errors) {
-      setApiError(response.errors);
-      setTimeout(() => setApiError(null), 4000);
-    } else if (response?.message) {
-      setApiError(response.message);
-      setTimeout(() => setApiError(null), 4000);
-    } else if (response?.error) {
-      setApiError(response.error);
-      setTimeout(() => setApiError(null), 4000);
+        navigate("/");
+      }, 2000);
+    } else if (response?.success || response?.message === "success") {
+      toast.success("Password changed successfully! Please login again.");
+      reset();
+      // logout() updates auth state, so the route guard sends the user to /login
+      setTimeout(logout, 2000);
     } else {
-      setApiError("Please try again later.");
-      setTimeout(() => setApiError(null), 4000);
+      toast.error(
+        toSafeErrorMessage(response, {
+          fallback: "Couldn't change the password. Check your current password and try again.",
+          secrets: [values.password, values.newPassword, values.rePassword],
+        })
+      );
     }
   }
 
   return (
     <>
-      <AnimatePresence>
-        {apiError && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-1.75rem] bg-white shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-red-500 shrink-0">
-              <path
-                fillRule="evenodd"
-                d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm-1.72 6.97a.75.75 0 1 0-1.06 1.06L10.94 12l-1.72 1.72a.75.75 0 1 0 1.06 1.06L12 13.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L13.06 12l1.72-1.72a.75.75 0 1 0-1.06-1.06L12 10.94l-1.72-1.72Z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <p className="text-sm font-medium text-slate-800">
-              Update failed: {typeof apiError === "string" ? apiError : JSON.stringify(apiError)}
-            </p>
-          </motion.div>
-        )}
 
-        {apiSuccess && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className="fixed top-10 left-1/2 z-[9999] flex items-center mt-[-1.75rem] bg-white shadow-xl rounded-xl px-5 py-4 gap-3 w-max max-w-lg border border-slate-100"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-green-500 shrink-0">
-              <path
-                fillRule="evenodd"
-                d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <p className="text-sm font-medium text-slate-800">{apiSuccess}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="bg-gray-100 min-h-screen text-center flex justify-center items-center py-10 px-4">
-        <div className="w-full sm:w-3/4 md:w-2/3 lg:w-1/2 max-w-[25rem] m-auto p-6 md:p-8 bg-white shadow-xl rounded-2xl">
+      <div className="bg-surface-muted min-h-screen text-center flex justify-center items-center py-10 px-4">
+        <div className="w-full sm:w-3/4 md:w-2/3 lg:w-1/2 max-w-[25rem] m-auto p-6 md:p-8 bg-surface shadow-xl rounded-2xl">
           <div className="mb-6">
-            <h1 className="text-2xl font-extrabold text-green-800 mb-1">Change Password</h1>
-            <p className="text-slate-500 text-sm font-medium">Update to a strong and secure password</p>
+            <h1 className="text-2xl font-extrabold text-primary-ink mb-1">Change Password</h1>
+            <p className="text-ink-muted text-sm font-medium">Update to a strong and secure password</p>
           </div>
 
           <form onSubmit={handleSubmit(submitPasswordChange)}>
@@ -144,7 +104,7 @@ export default function ChangePassword() {
               {/* Current Password Field */}
               <div className="flex flex-col w-full">
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -179,7 +139,7 @@ export default function ChangePassword() {
               {/* New Password Field */}
               <div className="flex flex-col w-full">
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -213,7 +173,7 @@ export default function ChangePassword() {
               {/* Confirm New Password Field */}
               <div className="flex flex-col w-full">
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="18"
@@ -244,12 +204,7 @@ export default function ChangePassword() {
                 )}
               </div>
 
-              <Button
-                type="submit"
-                isLoading={isLoading}
-                className="mt-2 w-full rounded-xl py-6 font-extrabold text-white transition disabled:opacity-60
-              bg-[#016630] hover:bg-[#0d542b]"
-              >
+              <Button type="submit" size="lg" fullWidth isLoading={isLoading} className="mt-2">
                 Update Password
               </Button>
             </div>

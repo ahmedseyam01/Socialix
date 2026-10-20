@@ -4,16 +4,22 @@ import "./index.css";
 import App from "./App.jsx";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import { HeroUIProvider } from "@heroui/react";
-import AuthContextProvider from "./Context/AuthContext.jsx";
-import ThemeContextProvider from "./Context/ThemeContext.jsx";
+import AuthContextProvider from "./Context/AuthContext";
+import ThemeContextProvider from "./Context/ThemeContext";
+import BookmarksContextProvider from "./Context/BookmarksContext";
+import ToastProvider from "./components/ui/ToastProvider";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ThemeContextProvider>
       <AuthContextProvider>
-        <HeroUIProvider>
-          <App />
-        </HeroUIProvider>
+        <BookmarksContextProvider>
+          <HeroUIProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </HeroUIProvider>
+        </BookmarksContextProvider>
       </AuthContextProvider>
     </ThemeContextProvider>
   </StrictMode>

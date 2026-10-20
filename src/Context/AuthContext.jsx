@@ -1,68 +1,70 @@
-import { createContext, useState, useEffect } from "react";
-import { getDecodedTokenProfile, fetchUserProfileAPI } from "../utils/authHelpers";
+import { useState, useEffect, useCallback } from "react";
+import { AuthContext, DEFAULT_API_AVATAR } from "./contexts";
+import { getDecodedTokenProfile } from "../utils/authHelpers";
+import { fetchUserProfileAPI } from "../api/users";
+import { isUnauthorized } from "../api/client";
+import { clearUserSession } from "../utils/session";
 
-export const DEFAULT_API_AVATAR = "https://pub-3cba56bacf9f4965bbb0989e07dada12.r2.dev/linkedPosts/default-profile.png";
-
-export const AuthContext = createContext();
+function profileFromToken() {
+  const decoded = getDecodedTokenProfile();
+  return decoded ? { ...decoded, photo: decoded.photo || DEFAULT_API_AVATAR } : null;
+}
 
 export default function AuthContextProvider({ children }) {
-  const [isLoggedIn, setisLoggedIn] = useState(localStorage.getItem("token") != null);
-
-  const [userProfile, setUserProfile] = useState(() => {
-    const decoded = getDecodedTokenProfile();
-    const savedCustomPhoto = localStorage.getItem("user_custom_photo");
-    const isPhotoRemoved = localStorage.getItem("user_profile_photo_removed") === "true";
-    if (decoded) {
-      return {
-        ...decoded,
-        photo: isPhotoRemoved ? DEFAULT_API_AVATAR : (savedCustomPhoto || decoded.photo || DEFAULT_API_AVATAR),
-      };
-    }
-    return null;
-  });
-
+  const [isLoggedIn, setisLoggedIn] = useState(() => localStorage.getItem("token") != null);
+  const [userProfile, setUserProfile] = useState(profileFromToken);
   const [isProfileLoading, setIsProfileLoading] = useState(isLoggedIn);
 
-  useEffect(() => {
-    if (isLoggedIn) {
-      fetchUserProfileAPI()
-        .then((fetchedUser) => {
-          if (fetchedUser) {
-            const savedCustomPhoto = localStorage.getItem("user_custom_photo");
-            const isPhotoRemoved = localStorage.getItem("user_profile_photo_removed") === "true";
-            const apiPhoto = isPhotoRemoved
-              ? DEFAULT_API_AVATAR
-              : (savedCustomPhoto || fetchedUser.photo || fetchedUser.profilePic || fetchedUser.image || DEFAULT_API_AVATAR);
+  const logout = useCallback(() => {
+    clearUserSession();
+    setisLoggedIn(false);
+    setUserProfile(null);
+    setIsProfileLoading(false);
+  }, []);
 
-            setUserProfile((prev) => ({
-              ...prev,
-              _id:      fetchedUser._id  || fetchedUser.id  || prev?._id,
-              id:       fetchedUser.id   || fetchedUser._id || prev?.id,
-              name:     fetchedUser.name || fetchedUser.username || prev?.name,
-              username: fetchedUser.username || prev?.username,
-              email:    fetchedUser.email    || prev?.email,
-              photo:    apiPhoto,
-            }));
-          }
-        })
-        .catch((err) => {
-          console.error("Auth validation failed:", err);
-          localStorage.removeItem("token");
-          setisLoggedIn(false);
-          setUserProfile(null);
-        })
-        .finally(() => {
-          setIsProfileLoading(false);
-        });
-    } else {
-      localStorage.removeItem("token");
-      setUserProfile(null);
-      setIsProfileLoading(false);
-    }
-  }, [isLoggedIn]);
+  const login = useCallback((token) => {
+    // Drop anything left over from a previous account on this browser
+    clearUserSession();
+    localStorage.setItem("token", token);
+    setUserProfile(profileFromToken());
+    setIsProfileLoading(true);
+    setisLoggedIn(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let cancelled = false;
+
+    fetchUserProfileAPI()
+      .then((fetchedUser) => {
+        if (cancelled || !fetchedUser) return;
+        setUserProfile((prev) => ({
+          ...prev,
+          _id: fetchedUser._id || fetchedUser.id || prev?._id,
+          id: fetchedUser.id || fetchedUser._id || prev?.id,
+          name: fetchedUser.name || fetchedUser.username || prev?.name,
+          username: fetchedUser.username || prev?.username,
+          email: fetchedUser.email || prev?.email,
+          photo: fetchedUser.photo || fetchedUser.profilePic || fetchedUser.image || DEFAULT_API_AVATAR,
+        }));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        // Only an invalid/expired token logs the user out — not a slow or offline network
+        if (isUnauthorized(err)) logout();
+        else console.warn("Could not refresh user profile:", err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setIsProfileLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoggedIn, logout]);
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn, setisLoggedIn, userProfile, setUserProfile, isProfileLoading }}>
+    <AuthContext.Provider value={{ isLoggedIn, login, logout, userProfile, setUserProfile, isProfileLoading }}>
       {children}
     </AuthContext.Provider>
   );

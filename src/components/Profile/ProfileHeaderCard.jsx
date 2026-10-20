@@ -1,5 +1,5 @@
-import React from "react";
-import { DEFAULT_API_AVATAR } from "../../Context/AuthContext";
+import { DEFAULT_API_AVATAR } from "../../Context/contexts";
+import { asButton } from "../../utils/a11y";
 
 export default function ProfileHeaderCard({
   profile,
@@ -9,7 +9,7 @@ export default function ProfileHeaderCard({
   followLoading,
   handleFollowToggle,
   uploading,
-  fileInputRef,
+  onChangePhoto,
   userPostsCount = 0,
 }) {
   const statCards = [
@@ -19,7 +19,7 @@ export default function ProfileHeaderCard({
   ];
 
   return (
-    <div className="bg-white dark:bg-[#0c1021] rounded-3xl shadow-sm border border-gray-100 dark:border-[#161b36] p-4 sm:p-6 md:p-8 mb-6 relative overflow-hidden">
+    <div className="bg-surface rounded-3xl shadow-sm border border-line p-4 sm:p-6 md:p-8 mb-6 relative overflow-hidden">
       {profile?.coverPhoto ? (
         <>
           {/* Cover Image Banner */}
@@ -33,15 +33,15 @@ export default function ProfileHeaderCard({
             <div className="flex flex-col md:flex-row items-center md:items-end gap-4 sm:gap-6 text-center md:text-left">
               {/* Circle Avatar — with white ring on cover */}
               <div
-                className={`w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-full ring-4 sm:ring-8 ring-white dark:ring-[#0c1021] shadow-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 relative group ${
+                className={`w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-full ring-4 sm:ring-8 ring-surface shadow-xl overflow-hidden bg-surface-muted shrink-0 relative group ${
                   isOwnProfile ? "cursor-pointer" : ""
                 }`}
-                onClick={() => isOwnProfile && !uploading && fileInputRef.current?.click()}
-                title={isOwnProfile ? "Click to change profile photo" : profile?.name}
+                {...(isOwnProfile ? asButton(onChangePhoto, "Change profile photo") : {})}
+                title={isOwnProfile ? "Change profile photo" : profile?.name}
               >
                 {uploading ? (
-                  <div className="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-slate-800">
-                    <i className="fa-solid fa-spinner fa-spin text-2xl text-[#016630]" />
+                  <div className="w-full h-full flex items-center justify-center bg-surface-muted">
+                    <i className="fa-solid fa-spinner fa-spin text-2xl text-primary-ink" />
                   </div>
                 ) : (
                   <img
@@ -60,11 +60,11 @@ export default function ProfileHeaderCard({
               </div>
 
               <div className="pb-1 sm:pb-2">
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-ink tracking-tight">
                   {profile?.name}
                 </h1>
-                <div className="w-12 sm:w-14 h-1 bg-[#016630] dark:bg-emerald-400 rounded-full my-1.5 sm:my-2 mx-auto md:mx-0" />
-                <p className="text-slate-400 dark:text-slate-400 font-bold text-sm sm:text-base">
+                <div className="w-12 sm:w-14 h-1 bg-primary rounded-full my-1.5 sm:my-2 mx-auto md:mx-0" />
+                <p className="text-ink-faint font-bold text-sm sm:text-base">
                   @{profile?.username || profile?.name?.toLowerCase()?.replace(/\s+/g, "")}
                 </p>
               </div>
@@ -77,8 +77,8 @@ export default function ProfileHeaderCard({
                 disabled={followLoading}
                 className={`font-extrabold px-6 sm:px-7 py-2.5 rounded-full shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm transition-all active:scale-95 cursor-pointer self-center md:self-end disabled:opacity-50 ${
                   isFollowing
-                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-[#016630] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-red-50 hover:text-red-600 hover:border-red-200"
-                    : "bg-[#016630] hover:bg-[#014d24] text-white"
+                    ? "bg-primary-soft text-primary-ink border border-primary-line hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+                    : "bg-primary hover:bg-primary-hover text-white"
                 }`}
               >
                 {followLoading ? (
@@ -96,22 +96,22 @@ export default function ProfileHeaderCard({
       ) : (
         <>
           {/* Subtle accent bar at the top for profiles WITHOUT cover */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-950 via-[#016630] to-slate-900 rounded-t-3xl" />
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-950 via-primary to-slate-900 rounded-t-3xl" />
 
           {/* User Profile Info & Follow Row */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 pt-2 sm:pt-4 px-1 sm:px-2 md:px-4">
             <div className="flex flex-col md:flex-row items-center md:items-center gap-4 sm:gap-6 text-center md:text-left">
               {/* Circle Avatar — clickable for own profile */}
               <div
-                className={`w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full ring-4 ring-[#016630]/30 dark:ring-emerald-500/30 shadow-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 relative group ${
+                className={`w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full ring-4 ring-primary/30 shadow-xl overflow-hidden bg-surface-muted shrink-0 relative group ${
                   isOwnProfile ? "cursor-pointer" : ""
                 }`}
-                onClick={() => isOwnProfile && !uploading && fileInputRef.current?.click()}
-                title={isOwnProfile ? "Click to change profile photo" : profile?.name}
+                {...(isOwnProfile ? asButton(onChangePhoto, "Change profile photo") : {})}
+                title={isOwnProfile ? "Change profile photo" : profile?.name}
               >
                 {uploading ? (
-                  <div className="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-slate-800">
-                    <i className="fa-solid fa-spinner fa-spin text-2xl text-[#016630]" />
+                  <div className="w-full h-full flex items-center justify-center bg-surface-muted">
+                    <i className="fa-solid fa-spinner fa-spin text-2xl text-primary-ink" />
                   </div>
                 ) : (
                   <img
@@ -130,11 +130,11 @@ export default function ProfileHeaderCard({
               </div>
 
               <div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-ink tracking-tight">
                   {profile?.name}
                 </h1>
-                <div className="w-12 sm:w-14 h-1 bg-[#016630] dark:bg-emerald-400 rounded-full my-1.5 sm:my-2 mx-auto md:mx-0" />
-                <p className="text-slate-400 dark:text-slate-400 font-bold text-sm sm:text-base">
+                <div className="w-12 sm:w-14 h-1 bg-primary rounded-full my-1.5 sm:my-2 mx-auto md:mx-0" />
+                <p className="text-ink-faint font-bold text-sm sm:text-base">
                   @{profile?.username || profile?.name?.toLowerCase()?.replace(/\s+/g, "")}
                 </p>
               </div>
@@ -147,8 +147,8 @@ export default function ProfileHeaderCard({
                 disabled={followLoading}
                 className={`font-extrabold px-6 sm:px-7 py-2.5 rounded-full shadow-md flex items-center justify-center gap-2 text-xs sm:text-sm transition-all active:scale-95 cursor-pointer self-center md:self-auto disabled:opacity-50 ${
                   isFollowing
-                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-[#016630] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-red-50 hover:text-red-600 hover:border-red-200"
-                    : "bg-[#016630] hover:bg-[#014d24] text-white"
+                    ? "bg-primary-soft text-primary-ink border border-primary-line hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+                    : "bg-primary hover:bg-primary-hover text-white"
                 }`}
               >
                 {followLoading ? (
@@ -168,10 +168,10 @@ export default function ProfileHeaderCard({
       {/* Stat Cards Grid */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4 mt-6 sm:mt-8 px-0 sm:px-2 md:px-4">
         {statCards.map((stat) => (
-          <div key={stat.label} className="bg-slate-50/80 dark:bg-[#060813] border border-slate-100 dark:border-[#161b36] p-2.5 sm:p-4 md:p-5 rounded-2xl flex flex-col justify-between hover:bg-slate-100/60 dark:hover:bg-[#12172e] transition-colors min-w-0">
-            <span className="text-xl sm:text-3xl md:text-4xl font-black text-[#016630] dark:text-emerald-400 tracking-tight leading-none mb-2 sm:mb-3">{stat.value}</span>
-            <div className="flex items-center gap-1 text-slate-400 dark:text-slate-400 text-[9px] sm:text-[10px] md:text-[11px] font-bold uppercase tracking-wider overflow-hidden">
-              <i className={`${stat.icon} text-[10px] sm:text-xs text-slate-400 dark:text-slate-400 shrink-0`} />
+          <div key={stat.label} className="bg-surface-muted/80 border border-line p-2.5 sm:p-4 md:p-5 rounded-2xl flex flex-col justify-between hover:bg-surface-muted/60 transition-colors min-w-0">
+            <span className="text-xl sm:text-3xl md:text-4xl font-black text-primary-ink tracking-tight leading-none mb-2 sm:mb-3">{stat.value}</span>
+            <div className="flex items-center gap-1 text-ink-faint text-2xs sm:text-2xs md:text-xs font-bold uppercase tracking-wider overflow-hidden">
+              <i className={`${stat.icon} text-2xs sm:text-xs text-ink-faint shrink-0`} />
               <span className="truncate">{stat.label}</span>
             </div>
           </div>

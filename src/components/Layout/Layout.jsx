@@ -1,9 +1,9 @@
-import React from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./../Navbar/Navbar";
 import LeftSidebar from "../LeftSidebar/LeftSidebar";
 import RightSidebar from "../RightSidebar/RightSidebar";
 import Footer from "./../Footer/Footer";
+import MobileNav from "./MobileNav";
 
 export default function Layout() {
   const currentPathLocation = useLocation();
@@ -12,7 +12,7 @@ export default function Layout() {
 
   return (
     <>
-      <div className="min-h-screen bg-[#f0f2f5] dark:bg-[#050511] text-gray-900 dark:text-gray-100 flex flex-col transition-colors duration-300">
+      <div className="min-h-screen bg-page text-ink flex flex-col transition-colors duration-300">
         {/* Top Navigation Bar */}
         <Navbar />
 
@@ -47,6 +47,8 @@ export default function Layout() {
         </main>
 
         <Footer />
+        {/* Phones & tablets: the sidebar is hidden, so navigation lives in a bottom bar */}
+        <MobileNav />
       </div>
     </>
   );

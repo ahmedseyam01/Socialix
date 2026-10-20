@@ -1,6 +1,6 @@
 import { Avatar, Skeleton } from "@heroui/react";
-import { useContext, useState, useEffect } from "react";
-import { AuthContext, DEFAULT_API_AVATAR } from "../../Context/AuthContext";
+import { useContext, useState } from "react";
+import { AuthContext, DEFAULT_API_AVATAR } from "../../Context/contexts";
 
 /**
  * UserAvatar - Reusable avatar component with automatic image error fallback.
@@ -12,7 +12,7 @@ import { AuthContext, DEFAULT_API_AVATAR } from "../../Context/AuthContext";
  */
 export default function UserAvatar({ user, size = "md", className = "", showSkeleton = false }) {
   const { userProfile, isProfileLoading } = useContext(AuthContext);
-  const [imgError, setImgError] = useState(false);
+  const [failedPhoto, setFailedPhoto] = useState(null);
 
   const sizeMapping = {
     sm: "w-10 h-10",
@@ -28,7 +28,7 @@ export default function UserAvatar({ user, size = "md", className = "", showSkel
 
   const isMe = !user ||
     (!!userId && !!myId && userId === myId) ||
-    (!!userProfile && !!user?.name && user.name === userProfile.name);
+    (!userId && !!userProfile && !!user?.name && user.name === userProfile.name);
 
   // Derive name and photo
   const displayName = isMe ? (userProfile?.name || user?.name || "User") : (user?.name || "User");
@@ -36,12 +36,8 @@ export default function UserAvatar({ user, size = "md", className = "", showSkel
     ? (userProfile?.photo || user?.photo || DEFAULT_API_AVATAR)
     : (user?.photo || DEFAULT_API_AVATAR);
 
-  // Reset error state whenever resolved photo URL changes
-  useEffect(() => {
-    setImgError(false);
-  }, [displayPhoto]);
-
-  const finalPhoto = imgError ? null : (displayPhoto || null);
+  // Fall back to the initial only for the URL that actually failed to load
+  const finalPhoto = displayPhoto && displayPhoto !== failedPhoto ? displayPhoto : null;
 
   return (
     <>
@@ -56,7 +52,7 @@ export default function UserAvatar({ user, size = "md", className = "", showSkel
             isBordered
             color="success"
             imgProps={{
-              onError: () => setImgError(true),
+              onError: () => setFailedPhoto(displayPhoto),
             }}
           />
         </div>

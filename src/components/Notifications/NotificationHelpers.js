@@ -28,9 +28,9 @@ export function getNotificationIcon(type) {
   if (normalizedType.includes("comment")) {
     return {
       icon: "fa-solid fa-comment",
-      bgColor: "bg-emerald-50 dark:bg-[#052317]",
-      textColor: "text-[#016630] dark:text-[#10b981]",
-      borderColor: "border-emerald-100 dark:border-[#07422b]",
+      bgColor: "bg-primary-soft ",
+      textColor: "text-primary-ink ",
+      borderColor: "border-primary-line ",
     };
   }
   if (normalizedType.includes("follow")) {

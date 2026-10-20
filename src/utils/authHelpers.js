@@ -1,5 +1,3 @@
-import axios from "axios";
-
 export function getDecodedTokenProfile() {
   try {
     const token = localStorage.getItem("token");
@@ -20,18 +18,3 @@ export function getDecodedTokenProfile() {
     return null;
   }
 }
-
-export async function fetchUserProfileAPI() {
-  try {
-    const { data } = await axios.get("https://route-posts.routemisr.com/users/profile-data", {
-      headers: {
-        token: localStorage.getItem("token"),
-      },
-      timeout: 5000, // 5 seconds timeout
-    });
-    return data?.data?.user || data?.user || null;
-  } catch (err) {
-    throw err;
-  }
-}
-
